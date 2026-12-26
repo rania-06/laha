@@ -3,6 +3,7 @@ import { AlertCircle, Compass, RefreshCw } from 'lucide-react';
 import { AppleCompareSection } from './components/AppleCompareSection';
 import { AuthOnboardingModal } from './components/AuthOnboardingModal';
 import { Header } from './components/Header';
+import { Experience } from './components/Experience';
 import {
   HeroSearchSection,
   type SearchFeedback,
@@ -798,6 +799,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-white text-[#1d1d1f] transition-colors duration-200 dark:bg-black dark:text-[#f5f5f7]">
+      <Experience />
       <Header
         lang={lang}
         activeView={activeView}
