@@ -20,6 +20,10 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.email_verified == true;
     }
 
+    function isAuthenticatedUser() {
+      return isSignedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
     function isBootstrapAdmin() {
       return isVerifiedUser() && request.auth.token.email == 'r.alqefari@gmail.com';
     }
@@ -214,7 +218,7 @@ service cloud.firestore {
       allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
       allow list: if false;
 
-      allow create: if isVerifiedUser()
+      allow create: if isAuthenticatedUser()
         && isValidId(uid)
         && request.auth.uid == uid
         && isValidUserProfile(incoming())
@@ -223,7 +227,7 @@ service cloud.firestore {
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
 
-      allow update: if isVerifiedUser()
+      allow update: if isAuthenticatedUser()
         && isValidId(uid)
         && isValidUserProfile(incoming())
         && (request.auth.uid == uid || isAdmin())
@@ -236,7 +240,7 @@ service cloud.firestore {
           'organizationName', 'regionId', 'contactInfo', 'updatedAt'
         ]);
 
-      allow delete: if isVerifiedUser()
+      allow delete: if isAuthenticatedUser()
         && isValidId(uid)
         && (request.auth.uid == uid || isAdmin());
     }
@@ -246,14 +250,14 @@ service cloud.firestore {
       allow get: if isValidId(startupId);
       allow list: if true;
 
-      allow create: if isVerifiedUser()
+      allow create: if isAuthenticatedUser()
         && isValidId(startupId)
         && isValidStartup(incoming())
         && incoming().ownerId == request.auth.uid
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
 
-      allow update: if isVerifiedUser()
+      allow update: if isAuthenticatedUser()
         && isValidId(startupId)
         && isValidStartup(incoming())
         && (existing().ownerId == request.auth.uid || isAdmin())
@@ -267,14 +271,14 @@ service cloud.firestore {
           'teamAndSupport', 'contactChannel', 'keywords', 'updatedAt'
         ]);
 
-      allow delete: if isVerifiedUser()
+      allow delete: if isAuthenticatedUser()
         && isValidId(startupId)
         && (existing().ownerId == request.auth.uid || isAdmin());
     }
 
     // 4. /requests/{requestId} — Scoped private client requests with action-based updates
     match /requests/{requestId} {
-      allow get: if isVerifiedUser()
+      allow get: if isAuthenticatedUser()
         && isValidId(requestId)
         && (
           existing().clientUid == request.auth.uid ||
@@ -282,14 +286,14 @@ service cloud.firestore {
           isAdmin()
         );
 
-      allow list: if isVerifiedUser()
+      allow list: if isAuthenticatedUser()
         && (
           resource.data.clientUid == request.auth.uid ||
           resource.data.targetStartupOwnerId == request.auth.uid ||
           isBootstrapAdmin()
         );
 
-      allow create: if isVerifiedUser()
+      allow create: if isAuthenticatedUser()
         && isValidId(requestId)
         && isValidClientRequest(incoming())
         && incoming().clientUid == request.auth.uid
@@ -301,7 +305,7 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/startups/$(incoming().targetStartupId))
         && get(/databases/$(database)/documents/startups/$(incoming().targetStartupId)).data.ownerId == incoming().targetStartupOwnerId;
 
-      allow update: if isVerifiedUser()
+      allow update: if isAuthenticatedUser()
         && isValidId(requestId)
         && isValidClientRequest(incoming())
         && incoming().clientUid == existing().clientUid
@@ -346,14 +350,14 @@ service cloud.firestore {
           )
         );
 
-      allow delete: if isVerifiedUser()
+      allow delete: if isAuthenticatedUser()
         && isValidId(requestId)
         && (existing().clientUid == request.auth.uid || isAdmin());
     }
 
     // 5. /conversations/{conversationId} — Direct client-to-startup chat threads
     match /conversations/{conversationId} {
-      allow get: if isVerifiedUser()
+      allow get: if isAuthenticatedUser()
         && isValidId(conversationId)
         && (
           existing().clientUid == request.auth.uid ||
@@ -361,14 +365,14 @@ service cloud.firestore {
           isAdmin()
         );
 
-      allow list: if isVerifiedUser()
+      allow list: if isAuthenticatedUser()
         && (
           resource.data.clientUid == request.auth.uid ||
           resource.data.startupOwnerId == request.auth.uid ||
           isBootstrapAdmin()
         );
 
-      allow create: if isVerifiedUser()
+      allow create: if isAuthenticatedUser()
         && isValidId(conversationId)
         && isValidConversation(incoming())
         && incoming().clientUid == request.auth.uid
@@ -381,7 +385,7 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/startups/$(incoming().startupId))
         && get(/databases/$(database)/documents/startups/$(incoming().startupId)).data.ownerId == incoming().startupOwnerId;
 
-      allow update: if isVerifiedUser()
+      allow update: if isAuthenticatedUser()
         && isValidId(conversationId)
         && isValidConversation(incoming())
         && (
@@ -403,7 +407,7 @@ service cloud.firestore {
           'lastMessageText', 'lastSenderUid', 'messageCount', 'updatedAt'
         ]);
 
-      allow delete: if isVerifiedUser()
+      allow delete: if isAuthenticatedUser()
         && isValidId(conversationId)
         && (
           existing().clientUid == request.auth.uid ||
@@ -413,7 +417,7 @@ service cloud.firestore {
 
       // 5b. /conversations/{conversationId}/messages/{messageId} — Master-Gated Atomic Messages
       match /messages/{messageId} {
-        allow get: if isVerifiedUser()
+        allow get: if isAuthenticatedUser()
           && isValidId(conversationId)
           && isValidId(messageId)
           && exists(/databases/$(database)/documents/conversations/$(conversationId))
@@ -423,7 +427,7 @@ service cloud.firestore {
             isAdmin()
           );
 
-        allow list: if isVerifiedUser()
+        allow list: if isAuthenticatedUser()
           && isValidId(conversationId)
           && (
             resource.data.clientUid == request.auth.uid ||
@@ -431,7 +435,7 @@ service cloud.firestore {
             isBootstrapAdmin()
           );
 
-        allow create: if isVerifiedUser()
+        allow create: if isAuthenticatedUser()
           && isValidId(conversationId)
           && isValidId(messageId)
           && isValidChatMessage(incoming())
@@ -457,7 +461,7 @@ service cloud.firestore {
 
         allow update: if false;
 
-        allow delete: if isVerifiedUser()
+        allow delete: if isAuthenticatedUser()
           && isValidId(conversationId)
           && isValidId(messageId)
           && (existing().senderUid == request.auth.uid || isAdmin());

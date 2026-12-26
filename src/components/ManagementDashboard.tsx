@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertCircle,
@@ -122,6 +122,16 @@ export function ManagementDashboard({
   const [profRegion, setProfRegion] = useState<RegionId>(profile?.regionId || 'riyadh');
   const [profContact, setProfContact] = useState(profile?.contactInfo || '');
   const [profSaving, setProfSaving] = useState(false);
+
+  // Sync account editor fields if Firestore profile loads or updates asynchronously
+  useEffect(() => {
+    if (!profile) return;
+    setProfName(profile.displayName || user?.displayName || '');
+    setProfType(profile.accountType || 'startup');
+    setProfOrg(profile.organizationName || '');
+    setProfRegion(profile.regionId || 'riyadh');
+    setProfContact(profile.contactInfo || '');
+  }, [profile, user?.displayName]);
 
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(
     null
@@ -364,7 +374,7 @@ export function ManagementDashboard({
 
   return (
     <section className="min-h-[75vh] bg-[#f5f5f7] py-10 lg:py-14 dark:bg-[#0d0d0f]">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+      <div className="duo-safe-container mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         {/* Top Breadcrumb & Primary Action */}
         <div className="flex flex-col justify-between gap-4 border-b border-[#d2d2d7]/80 pb-6 sm:flex-row sm:items-end dark:border-[#2c2c2e]">
           <div>
@@ -397,7 +407,7 @@ export function ManagementDashboard({
             <button
               type="button"
               onClick={onOpenCreateStartup}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[#0071e3] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#0062c4] whitespace-nowrap cursor-pointer"
+              className="apple-btn-primary min-h-11 px-5 text-xs"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               <span>{isAr ? 'إضافة خدمة جديدة' : 'Add New Service'}</span>
@@ -409,7 +419,7 @@ export function ManagementDashboard({
                 await signOutUser();
                 onBackToMarketplace();
               }}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#d2d2d7] bg-white px-4 py-2.5 text-xs font-semibold text-[#1d1d1f] transition-colors hover:border-[#1d1d1f] dark:border-[#38383a] dark:bg-[#1c1c1e] dark:text-[#f5f5f7] dark:hover:border-[#a1a1a6] whitespace-nowrap cursor-pointer"
+              className="apple-btn-secondary min-h-11 px-4 text-xs"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{isAr ? 'تسجيل الخروج' : 'Sign Out'}</span>
@@ -512,18 +522,28 @@ export function ManagementDashboard({
         {notice && (
           <div
             role={notice.type === 'error' ? 'alert' : 'status'}
-            className={`mt-5 flex items-center gap-2.5 rounded-2xl border px-4 py-3 text-sm ${
+            className={`mt-5 flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm ${
               notice.type === 'error'
                 ? 'border-red-200 bg-red-50 text-red-900 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200'
                 : 'border-emerald-200 bg-emerald-50 text-emerald-950 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200'
             }`}
           >
-            {notice.type === 'error' ? (
-              <AlertCircle className="h-4 w-4 shrink-0 text-red-700 dark:text-red-400" />
-            ) : (
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
-            )}
-            <span>{notice.text}</span>
+            <div className="flex items-center gap-2.5">
+              {notice.type === 'error' ? (
+                <AlertCircle className="h-4 w-4 shrink-0 text-red-700 dark:text-red-400" />
+              ) : (
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
+              )}
+              <span>{notice.text}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setNotice(null)}
+              aria-label={isAr ? 'إغلاق الإشعار' : 'Dismiss notice'}
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-black/8 dark:hover:bg-white/10 cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
           </div>
         )}
 
@@ -560,7 +580,7 @@ export function ManagementDashboard({
                 <button
                   type="button"
                   onClick={onOpenCreateStartup}
-                  className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#0071e3] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0062c4] cursor-pointer"
+                  className="apple-btn-primary mt-5 min-h-11 px-6 text-sm"
                 >
                   <Plus className="h-4 w-4" />
                   <span>{isAr ? 'نشر أول خدمة' : 'Publish First Service'}</span>
@@ -700,7 +720,7 @@ export function ManagementDashboard({
                 <button
                   type="button"
                   onClick={onBackToMarketplace}
-                  className="mt-5 inline-flex min-h-11 items-center rounded-full bg-[#0071e3] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0062c4] cursor-pointer"
+                  className="apple-btn-primary mt-5 min-h-11 px-6 text-sm"
                 >
                   {isAr ? 'استكشف الشركات وابدأ محادثة' : 'Browse Startups to Message'}
                 </button>
@@ -767,7 +787,7 @@ export function ManagementDashboard({
                       <button
                         type="button"
                         onClick={() => onOpenConversation(conv)}
-                        className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#0071e3] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0062c4] whitespace-nowrap cursor-pointer"
+                        className="apple-btn-primary min-h-10 shrink-0 px-5 text-xs"
                       >
                         <MessageSquare className="h-3.5 w-3.5" />
                         <span>{isAr ? 'فتح المحادثة' : 'Open Chat'}</span>
@@ -977,7 +997,7 @@ export function ManagementDashboard({
                 <button
                   type="button"
                   onClick={onBackToMarketplace}
-                  className="mt-5 inline-flex min-h-11 items-center rounded-full bg-[#0071e3] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#0062c4] cursor-pointer"
+                  className="apple-btn-primary mt-5 min-h-11 px-6 text-sm"
                 >
                   {isAr ? 'استكشف الشركات الناشئة' : 'Explore Startups'}
                 </button>
@@ -1227,10 +1247,11 @@ export function ManagementDashboard({
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-semibold text-[#1d1d1f] dark:text-[#f5f5f7]">
+                <label htmlFor="dash-prof-name" className="block text-xs font-semibold text-[#1d1d1f] dark:text-[#f5f5f7]">
                   {isAr ? 'الاسم المعروض' : 'Display Name'}
                 </label>
                 <input
+                  id="dash-prof-name"
                   type="text"
                   maxLength={120}
                   value={profName}
@@ -1240,11 +1261,12 @@ export function ManagementDashboard({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#1d1d1f] dark:text-[#f5f5f7]">
+                <label htmlFor="dash-prof-role" className="block text-xs font-semibold text-[#1d1d1f] dark:text-[#f5f5f7]">
                   {isAr ? 'نوع الحساب' : 'Account Role'}
                 </label>
                 <div className="relative mt-1.5">
                   <select
+                    id="dash-prof-role"
                     value={profType}
                     onChange={(e) => setProfType(e.target.value as AccountType)}
                     className="min-h-11 w-full appearance-none rounded-xl border border-[#d2d2d7] bg-[#f5f5f7] py-2.5 ps-3.5 pe-9 text-sm text-[#1d1d1f] focus:border-[#0071e3] focus:bg-white dark:border-[#38383a] dark:bg-[#2c2c2e] dark:text-[#f5f5f7] dark:focus:border-[#2997ff] cursor-pointer"
@@ -1266,10 +1288,11 @@ export function ManagementDashboard({
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-semibold text-[#1d1d1f] dark:text-[#f5f5f7]">
+                <label htmlFor="dash-prof-org" className="block text-xs font-semibold text-[#1d1d1f] dark:text-[#f5f5f7]">
                   {isAr ? 'اسم الشركة أو الجهة' : 'Organization Name'}
                 </label>
                 <input
+                  id="dash-prof-org"
                   type="text"
                   maxLength={140}
                   value={profOrg}
@@ -1279,11 +1302,12 @@ export function ManagementDashboard({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#1d1d1f] dark:text-[#f5f5f7]">
+                <label htmlFor="dash-prof-region" className="block text-xs font-semibold text-[#1d1d1f] dark:text-[#f5f5f7]">
                   {isAr ? 'المنطقة الأساسية' : 'Primary Region'}
                 </label>
                 <div className="relative mt-1.5">
                   <select
+                    id="dash-prof-region"
                     value={profRegion}
                     onChange={(e) => setProfRegion(e.target.value as RegionId)}
                     className="min-h-11 w-full appearance-none rounded-xl border border-[#d2d2d7] bg-[#f5f5f7] py-2.5 ps-3.5 pe-9 text-sm text-[#1d1d1f] focus:border-[#0071e3] focus:bg-white dark:border-[#38383a] dark:bg-[#2c2c2e] dark:text-[#f5f5f7] dark:focus:border-[#2997ff] cursor-pointer"
@@ -1303,10 +1327,11 @@ export function ManagementDashboard({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#1d1d1f] dark:text-[#f5f5f7]">
+              <label htmlFor="dash-prof-contact" className="block text-xs font-semibold text-[#1d1d1f] dark:text-[#f5f5f7]">
                 {isAr ? 'وسيلة التواصل الافتراضية' : 'Default Contact Channel'}
               </label>
               <input
+                id="dash-prof-contact"
                 type="text"
                 maxLength={200}
                 value={profContact}
@@ -1318,7 +1343,7 @@ export function ManagementDashboard({
             <button
               type="submit"
               disabled={profSaving}
-              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#0071e3] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0062c4] disabled:opacity-60 cursor-pointer"
+              className="apple-btn-primary min-h-11 px-6 text-sm disabled:opacity-60"
             >
               {profSaving && <Loader2 className="h-4 w-4 animate-spin" />}
               <span>

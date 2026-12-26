@@ -5,6 +5,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  limit,
   onSnapshot,
   query,
   serverTimestamp,
@@ -255,7 +256,7 @@ export function subscribeToStartups(
 ): Unsubscribe {
   const path = 'startups';
   return onSnapshot(
-    collection(db, path),
+    query(collection(db, path), limit(100)),
     (snapshot) => {
       const items = snapshot.docs.map((docSnap) =>
         mapDocToStartup(docSnap.id, docSnap.data() as Record<string, unknown>)
@@ -280,7 +281,7 @@ export async function seedInitialStartupsIfEmpty(ownerUid: string): Promise<bool
   seedInFlight = true;
   const path = 'startups';
   try {
-    const existingSnap = await getDocs(collection(db, path));
+    const existingSnap = await getDocs(query(collection(db, path), limit(1)));
     if (!existingSnap.empty) {
       return false;
     }
@@ -492,7 +493,7 @@ export function subscribeToUserRequests(
 
   if (isAdmin) {
     return onSnapshot(
-      collection(db, path),
+      query(collection(db, path), limit(100)),
       (snapshot) => {
         const items = snapshot.docs.map((d) =>
           mapDocToRequest(d.id, d.data() as Record<string, unknown>)
@@ -524,7 +525,7 @@ export function subscribeToUserRequests(
   };
 
   const unsubClient = onSnapshot(
-    query(collection(db, path), where('clientUid', '==', uid)),
+    query(collection(db, path), where('clientUid', '==', uid), limit(100)),
     (snapshot) => {
       sentByMe = snapshot.docs.map((d) =>
         mapDocToRequest(d.id, d.data() as Record<string, unknown>)
@@ -541,7 +542,7 @@ export function subscribeToUserRequests(
   );
 
   const unsubStartup = onSnapshot(
-    query(collection(db, path), where('targetStartupOwnerId', '==', uid)),
+    query(collection(db, path), where('targetStartupOwnerId', '==', uid), limit(100)),
     (snapshot) => {
       incomingForMyStartups = snapshot.docs.map((d) =>
         mapDocToRequest(d.id, d.data() as Record<string, unknown>)
@@ -785,7 +786,7 @@ export function subscribeToUserConversations(
 
   if (isAdmin) {
     return onSnapshot(
-      collection(db, path),
+      query(collection(db, path), limit(100)),
       (snapshot) => {
         const items = snapshot.docs.map((d) =>
           mapDocToConversation(d.id, d.data() as Record<string, unknown>)
@@ -817,7 +818,7 @@ export function subscribeToUserConversations(
   };
 
   const unsubClient = onSnapshot(
-    query(collection(db, path), where('clientUid', '==', uid)),
+    query(collection(db, path), where('clientUid', '==', uid), limit(100)),
     (snapshot) => {
       asClient = snapshot.docs.map((d) =>
         mapDocToConversation(d.id, d.data() as Record<string, unknown>)
@@ -834,7 +835,7 @@ export function subscribeToUserConversations(
   );
 
   const unsubStartup = onSnapshot(
-    query(collection(db, path), where('startupOwnerId', '==', uid)),
+    query(collection(db, path), where('startupOwnerId', '==', uid), limit(100)),
     (snapshot) => {
       asStartup = snapshot.docs.map((d) =>
         mapDocToConversation(d.id, d.data() as Record<string, unknown>)
@@ -866,10 +867,11 @@ export function subscribeToConversationMessages(
 ): Unsubscribe {
   const path = `conversations/${conversationId}/messages`;
   const targetQuery = isAdmin
-    ? collection(db, 'conversations', conversationId, 'messages')
+    ? query(collection(db, 'conversations', conversationId, 'messages'), limit(200))
     : query(
         collection(db, 'conversations', conversationId, 'messages'),
-        where(participantField, '==', uid)
+        where(participantField, '==', uid),
+        limit(200)
       );
 
   return onSnapshot(

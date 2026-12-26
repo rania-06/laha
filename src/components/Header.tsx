@@ -37,8 +37,8 @@ export function Header({
   onOpenAdvisor,
 }: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [activeSection, setActiveSection] = useState<string>('#directory');
-  const { user, profile, authLoading } = useAuth();
+  const [activeSection, setActiveSection] = useState<string>('');
+  const { user, profile, authLoading, needsOnboarding } = useAuth();
   const { isDark, toggleTheme } = useTheme();
   const t = UI_COPY[lang];
   const isAr = lang === 'ar';
@@ -49,15 +49,28 @@ export function Header({
 
   // Observe visible marketplace sections for the sliding Apple navigation indicator
   useEffect(() => {
-    if (activeView !== 'marketplace') return;
+    if (activeView !== 'marketplace') {
+      setActiveSection('');
+      return;
+    }
     const sectionIds = ['directory', 'compare', 'how-it-works', 'workspace'];
     const elements = sectionIds
       .map((id) => document.getElementById(id))
       .filter((el): el is HTMLElement => Boolean(el));
     if (elements.length === 0) return;
 
+    const handleScrollTop = () => {
+      if (window.scrollY < 260) {
+        setActiveSection('');
+      }
+    };
+
     const observer = new IntersectionObserver(
       (entries) => {
+        if (window.scrollY < 260) {
+          setActiveSection('');
+          return;
+        }
         const visible = entries
           .filter((e) => e.isIntersecting)
           .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
@@ -69,7 +82,11 @@ export function Header({
     );
 
     elements.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
+    window.addEventListener('scroll', handleScrollTop, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', handleScrollTop);
+    };
   }, [activeView]);
 
   useEffect(() => {
@@ -132,6 +149,8 @@ export function Header({
       } else {
         onOpenAuth('dashboard');
       }
+    } else if (needsOnboarding) {
+      onOpenAuth('general');
     } else if (activeView === 'dashboard') {
       onNavigateView('marketplace');
     } else {
@@ -141,13 +160,17 @@ export function Header({
   };
 
   const accountLabel = user
-    ? activeView === 'dashboard'
+    ? needsOnboarding
       ? isAr
-        ? 'السوق'
-        : 'Marketplace'
-      : isAr
-        ? 'لوحتي'
-        : 'Dashboard'
+        ? 'إكمال الحساب'
+        : 'Finish Setup'
+      : activeView === 'dashboard'
+        ? isAr
+          ? 'السوق'
+          : 'Marketplace'
+        : isAr
+          ? 'لوحتي'
+          : 'Dashboard'
     : activeView === 'auth'
       ? isAr
         ? 'السوق'
@@ -167,10 +190,8 @@ export function Header({
         <a
           href="#top"
           onClick={(e) => {
-            if (activeView !== 'marketplace') {
-              e.preventDefault();
-              handleBrandClick();
-            }
+            e.preventDefault();
+            handleBrandClick();
           }}
           className="inline-flex items-center gap-2 text-base font-bold tracking-tight text-[#1d1d1f] whitespace-nowrap shrink-0 dark:text-[#f5f5f7] sm:gap-2.5 sm:text-lg"
         >
@@ -276,7 +297,7 @@ export function Header({
             ) : (
               <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
             )}
-            <span className="max-w-24 sm:max-w-28 truncate">{accountLabel}</span>
+            <span className="max-w-36 truncate">{accountLabel}</span>
           </button>
 
           <button

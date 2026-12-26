@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -101,6 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [authLoading, setAuthLoading] = useState(true);
   const [profileLoading, setProfileLoading] = useState(false);
   const [authError, setAuthError] = useState<AuthErrorCode | null>(null);
+  const registeringRef = useRef(false);
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (firebaseUser) => {
@@ -113,15 +115,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
 
+      if (registeringRef.current) {
+        setProfileLoading(true);
+        return;
+      }
+
       setProfileLoading(true);
       try {
         const existingProfile = await getUserProfile(firebaseUser.uid);
-        setProfile(existingProfile);
+        if (!registeringRef.current) {
+          setProfile((prev) =>
+            existingProfile ?? (prev?.uid === firebaseUser.uid ? prev : null)
+          );
+        }
       } catch (err) {
         console.error('Failed to load user profile:', err);
-        setProfile(null);
+        if (!registeringRef.current) {
+          setProfile((prev) => (prev?.uid === firebaseUser.uid ? prev : null));
+        }
       } finally {
-        setProfileLoading(false);
+        if (!registeringRef.current) {
+          setProfileLoading(false);
+        }
       }
     });
 
@@ -163,6 +178,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const registerWithEmail = useCallback(
     async (input: RegisterEmailInput): Promise<boolean> => {
       setAuthError(null);
+      registeringRef.current = true;
+      setProfileLoading(true);
       try {
         const cred = await createUserWithEmailAndPassword(
           auth,
@@ -190,6 +207,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch (err: unknown) {
         setAuthError(mapFirebaseAuthError(err));
         return false;
+      } finally {
+        registeringRef.current = false;
+        setProfileLoading(false);
       }
     },
     []

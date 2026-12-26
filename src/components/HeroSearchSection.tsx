@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  CATEGORIES,
   REGIONS,
   getCategoryLabel,
   type RegionId,
@@ -135,14 +136,18 @@ export function HeroSearchSection({
     }
   };
 
+  const brandName = UI_COPY[lang].brandName;
+  const brandTagline = UI_COPY[lang].brandTagline;
+
   return (
     <section
       id="top"
-      className="border-b border-[#d2d2d7]/75 bg-white transition-colors duration-200 dark:border-white/10 dark:bg-black"
+      className="relative overflow-x-clip border-b border-[#d2d2d7]/75 bg-white transition-colors duration-200 dark:border-white/10 dark:bg-black"
     >
-      <div className="duo-safe-container mx-auto max-w-6xl py-10 sm:py-14 lg:py-20">
-        <div className="duo-split-hero grid grid-cols-1 items-stretch gap-8 sm:gap-10 lg:grid-cols-12 lg:gap-12">
-          {/* Primary Column: Apple High-Contrast Display Typography & Search */}
+      <div className="duo-safe-container relative mx-auto max-w-6xl py-6 sm:py-10 lg:py-12">
+        {/* Top Flagship Showcase: "لها" Wordmark (Right in RTL) + Borderless Floating 3D Sculpture (Left in RTL) */}
+        <div className="duo-split-hero mx-auto grid max-w-5xl grid-cols-1 items-center gap-4 sm:grid-cols-12 sm:gap-8 lg:gap-10">
+          {/* Iconic "لها" Display Brand (Right side in Arabic RTL) */}
           <motion.div
             initial={false}
             animate={
@@ -151,216 +156,32 @@ export function HeroSearchSection({
                 : { opacity: 0, y: 16, scale: 0.988 }
             }
             transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
-            className="duo-pane-1 flex flex-col justify-center lg:col-span-7"
+            className="duo-pane-1 flex flex-col items-center text-center sm:col-span-5 sm:items-start sm:text-start"
           >
             <p className="text-xs font-semibold text-[#0066cc] dark:text-[#2997ff] sm:text-sm">
+              {brandTagline}
+            </p>
+            <h1 className="mt-2 bg-gradient-to-b from-[#1d1d1f] to-[#424245] bg-clip-text text-6xl font-bold leading-none tracking-tight text-transparent dark:from-white dark:to-[#a1a1a6] sm:text-7xl lg:text-[5.75rem]">
+              {brandName}
+            </h1>
+            <p className="mt-3 text-xs font-medium text-[#6e6e73] dark:text-[#8e8e93] sm:text-sm">
               {t.eyebrow}
             </p>
-
-            <h1 className="mt-3 text-[1.85rem] font-bold leading-[1.18] tracking-tight text-[#1d1d1f] dark:text-[#f5f5f7] sm:text-5xl sm:leading-[1.14] lg:text-[3.25rem] lg:leading-[1.12]">
+            <p className="mt-4 max-w-md text-sm font-normal leading-relaxed text-[#515154] dark:text-[#a1a1a6] sm:text-[15px]">
               {t.headline}
-            </h1>
-
-            <p className="mt-4 max-w-2xl text-sm leading-relaxed text-[#515154] dark:text-[#a1a1a6] sm:mt-5 sm:text-lg">
-              {t.subtitle}
             </p>
-
-            {/* Unified Apple Search Capsule */}
-            <form
-              onSubmit={onSearchSubmit}
-              noValidate
-              className="mt-7 space-y-3.5 sm:mt-9"
-              aria-label={t.searchLabel}
-            >
-              <label htmlFor="service-search-input" className="sr-only">
-                {t.searchLabel}
-              </label>
-
-              <div
-                className={`flex flex-col gap-2 rounded-3xl border bg-[#f5f5f7] p-2 shadow-xs transition-all duration-200 focus-within:bg-white focus-within:shadow-md dark:bg-[#161618] dark:focus-within:bg-[#1c1c1e] sm:flex-row sm:items-center sm:gap-0 sm:rounded-full sm:p-1.5 ${
-                  hasError
-                    ? 'border-red-500 ring-1 ring-red-500/30'
-                    : 'border-[#d2d2d7] focus-within:border-[#0071e3] dark:border-[#38383a] dark:focus-within:border-[#2997ff]'
-                }`}
-              >
-                {/* Search Input */}
-                <div className="relative flex-1 min-w-0">
-                  <Search
-                    className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6e6e73] dark:text-[#8e8e93]"
-                    aria-hidden="true"
-                  />
-                  <input
-                    ref={searchInputRef}
-                    id="service-search-input"
-                    name="serviceQuery"
-                    type="text"
-                    value={searchInput}
-                    onChange={(e) => onSearchInputChange(e.target.value)}
-                    placeholder={t.searchPlaceholder}
-                    aria-invalid={hasError}
-                    aria-describedby={
-                      feedback ? 'search-feedback-banner' : undefined
-                    }
-                    className="min-h-11 w-full bg-transparent py-2.5 ps-10 pe-3 text-sm text-[#1d1d1f] placeholder:text-[#6e6e73] focus:outline-none dark:text-[#f5f5f7] dark:placeholder:text-[#8e8e93] sm:text-[15px]"
-                  />
-                </div>
-
-                {/* Hairline Divider on Tablet/Laptop */}
-                <span
-                  aria-hidden="true"
-                  className="hidden h-6 w-px shrink-0 bg-[#d2d2d7] dark:bg-[#38383a] sm:block"
-                />
-
-                {/* Region Selector */}
-                <div className="relative w-full shrink-0 sm:w-44 lg:w-48">
-                  <MapPin
-                    className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#0071e3] dark:text-[#2997ff]"
-                    aria-hidden="true"
-                  />
-                  <select
-                    aria-label={t.regionAllOption}
-                    value={selectedRegion}
-                    onChange={(e) =>
-                      onSelectRegion(e.target.value as RegionId | 'all')
-                    }
-                    className="min-h-11 w-full appearance-none truncate rounded-2xl bg-transparent py-2.5 ps-9 pe-8 text-xs font-semibold text-[#1d1d1f] focus:outline-none dark:text-[#f5f5f7] sm:text-sm cursor-pointer"
-                  >
-                    <option value="all">{t.regionAllOption}</option>
-                    {REGIONS.map((region) => (
-                      <option key={region.id} value={region.id}>
-                        {region.label[lang]}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown
-                    className="pointer-events-none absolute end-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6e6e73] dark:text-[#8e8e93]"
-                    aria-hidden="true"
-                  />
-                </div>
-
-                {/* Integrated Primary Search Pill */}
-                <button
-                  type="submit"
-                  className="apple-btn-primary min-h-11 w-full px-6 text-sm sm:w-auto"
-                >
-                  {t.searchButton}
-                </button>
-              </div>
-
-              {/* Clean Secondary AI Actions Row */}
-              <div className="flex flex-wrap items-center gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => onAiMatchClick()}
-                  disabled={aiLoading}
-                  className="apple-btn-dark min-h-10 px-4 py-2 text-xs sm:px-5 sm:text-sm"
-                >
-                  {aiLoading ? (
-                    <Loader2
-                      className="h-4 w-4 animate-spin"
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <Wand2 className="h-4 w-4" aria-hidden="true" />
-                  )}
-                  <span>{aiLoading ? t.aiMatchLoading : t.aiMatchButton}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={onOpenAdvisor}
-                  className="apple-btn-secondary min-h-10 px-4 py-2 text-xs sm:px-5 sm:text-sm"
-                >
-                  <Compass
-                    className="h-4 w-4 text-[#0071e3] dark:text-[#2997ff]"
-                    aria-hidden="true"
-                  />
-                  <span>{isRtl ? 'مستشارك الذكي' : 'Smart Advisor'}</span>
-                </button>
-
-                {(activeQuery || selectedRegion !== 'all') && (
-                  <button
-                    type="button"
-                    onClick={onClearSearch}
-                    className="apple-btn-ghost text-[#0066cc] dark:text-[#2997ff]"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{t.resetSearch}</span>
-                  </button>
-                )}
-              </div>
-
-              {feedback && (
-                <div
-                  id="search-feedback-banner"
-                  role={feedback.type === 'error' ? 'alert' : 'status'}
-                  aria-live="polite"
-                  className={`mt-4 flex items-start gap-3 rounded-2xl border px-4 py-3.5 text-sm ${
-                    feedback.type === 'error'
-                      ? 'border-red-200 bg-red-50 text-red-900 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200'
-                      : 'border-emerald-200 bg-emerald-50 text-emerald-950 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200'
-                  }`}
-                >
-                  {feedback.type === 'error' ? (
-                    <AlertCircle
-                      className="mt-0.5 h-5 w-5 shrink-0 text-red-700 dark:text-red-400"
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <CheckCircle2
-                      className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700 dark:text-emerald-400"
-                      aria-hidden="true"
-                    />
-                  )}
-                  <div className="space-y-1.5">
-                    <p className="font-semibold">{feedback.title}</p>
-                    <p className="leading-relaxed opacity-90">{feedback.message}</p>
-                    {feedback.type === 'error' && feedback.retryable && (
-                      <div className="flex flex-wrap items-center gap-3 pt-1.5">
-                        <button
-                          type="button"
-                          onClick={onInstantDirectoryMatch}
-                          className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[#1d1d1f] px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#0071e3] dark:bg-[#f5f5f7] dark:text-black dark:hover:bg-[#2997ff] dark:hover:text-white whitespace-nowrap cursor-pointer"
-                        >
-                          <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>{t.aiInstantFallbackBtn}</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => onAiMatchClick()}
-                          disabled={aiLoading}
-                          className="inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold text-red-800 underline underline-offset-4 hover:text-red-950 disabled:opacity-50 dark:text-red-300 dark:hover:text-red-100 whitespace-nowrap cursor-pointer"
-                        >
-                          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>{t.aiRetryGeminiBtn}</span>
-                        </button>
-
-                        <button
-                          type="submit"
-                          className="inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold text-[#1d1d1f] underline underline-offset-4 hover:text-[#0066cc] dark:text-[#f5f5f7] dark:hover:text-[#2997ff] whitespace-nowrap cursor-pointer"
-                        >
-                          <Search className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>{t.searchButton}</span>
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-            </form>
           </motion.div>
 
-          {/* Secondary Column: Live Interactive 3D Titanium & Regional Constellation Stage */}
+          {/* Borderless Floating 3D Sculpture Seamlessly Blended on the Left (in Arabic RTL) */}
           <motion.div
             initial={false}
             animate={
               uiRevealed
                 ? { opacity: 1, y: 0, scale: 1 }
-                : { opacity: 0, y: 20, scale: 0.975 }
+                : { opacity: 0, y: 18, scale: 0.975 }
             }
-            transition={{ duration: 0.9, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
-            className="duo-pane-2 lg:col-span-5"
+            transition={{ duration: 0.85, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
+            className="duo-pane-2 order-first sm:order-none sm:col-span-7"
           >
             <Hero3DStage
               lang={lang}
@@ -373,6 +194,217 @@ export function HeroSearchSection({
             />
           </motion.div>
         </div>
+
+        {/* Centered Unified Apple Search Capsule & Quick AI Actions */}
+        <motion.div
+          initial={false}
+          animate={
+            uiRevealed
+              ? { opacity: 1, y: 0 }
+              : { opacity: 0, y: 14 }
+          }
+          transition={{ duration: 0.85, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
+          className="mx-auto mt-6 max-w-3xl text-center sm:mt-8"
+        >
+
+          {/* Unified Apple Search Capsule */}
+          <form
+            onSubmit={onSearchSubmit}
+            noValidate
+            className="mt-5 space-y-3.5 text-start sm:mt-6"
+            aria-label={t.searchLabel}
+          >
+            <label htmlFor="service-search-input" className="sr-only">
+              {t.searchLabel}
+            </label>
+
+            <div
+              className={`flex flex-col gap-2 rounded-3xl border bg-[#f5f5f7] p-2 shadow-xs transition-all duration-200 focus-within:bg-white focus-within:shadow-md dark:bg-[#161618] dark:focus-within:bg-[#1c1c1e] sm:flex-row sm:items-center sm:gap-0 sm:rounded-full sm:p-1.5 ${
+                hasError
+                  ? 'border-red-500 ring-1 ring-red-500/30'
+                  : 'border-[#d2d2d7] focus-within:border-[#0071e3] dark:border-[#38383a] dark:focus-within:border-[#2997ff]'
+              }`}
+            >
+              {/* Search Input */}
+              <div className="relative flex-1 min-w-0">
+                <Search
+                  className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6e6e73] dark:text-[#8e8e93]"
+                  aria-hidden="true"
+                />
+                <input
+                  ref={searchInputRef}
+                  id="service-search-input"
+                  name="serviceQuery"
+                  type="text"
+                  value={searchInput}
+                  onChange={(e) => onSearchInputChange(e.target.value)}
+                  placeholder={t.searchPlaceholder}
+                  aria-invalid={hasError}
+                  aria-describedby={
+                    feedback ? 'search-feedback-banner' : undefined
+                  }
+                  className="min-h-11 w-full bg-transparent py-2.5 ps-10 pe-10 text-sm text-[#1d1d1f] placeholder:text-[#6e6e73] focus:outline-none dark:text-[#f5f5f7] dark:placeholder:text-[#8e8e93] sm:text-[15px]"
+                />
+                {searchInput.trim().length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSearchInputChange('');
+                      searchInputRef.current?.focus();
+                    }}
+                    aria-label={isRtl ? 'مسح نص البحث' : 'Clear search'}
+                    className="absolute end-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-[#6e6e73] transition-colors hover:bg-black/8 hover:text-[#1d1d1f] dark:text-[#8e8e93] dark:hover:bg-white/12 dark:hover:text-white cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+
+              {/* Hairline Divider on Tablet/Laptop */}
+              <span
+                aria-hidden="true"
+                className="hidden h-6 w-px shrink-0 bg-[#d2d2d7] dark:bg-[#38383a] sm:block"
+              />
+
+              {/* Region Selector */}
+              <div className="relative w-full shrink-0 sm:w-44 lg:w-48">
+                <MapPin
+                  className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#0071e3] dark:text-[#2997ff]"
+                  aria-hidden="true"
+                />
+                <select
+                  aria-label={t.regionAllOption}
+                  value={selectedRegion}
+                  onChange={(e) =>
+                    onSelectRegion(e.target.value as RegionId | 'all')
+                  }
+                  className="min-h-11 w-full appearance-none truncate rounded-2xl bg-transparent py-2.5 ps-9 pe-8 text-xs font-semibold text-[#1d1d1f] focus:outline-none dark:text-[#f5f5f7] sm:text-sm cursor-pointer"
+                >
+                  <option value="all">{t.regionAllOption}</option>
+                  {REGIONS.map((region) => (
+                    <option key={region.id} value={region.id}>
+                      {region.label[lang]}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute end-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6e6e73] dark:text-[#8e8e93]"
+                  aria-hidden="true"
+                />
+              </div>
+
+              {/* Integrated Primary Search Pill */}
+              <button
+                type="submit"
+                className="apple-btn-primary min-h-11 w-full px-6 text-sm sm:w-auto"
+              >
+                {t.searchButton}
+              </button>
+            </div>
+
+            {/* Clean Centered Secondary AI Actions Row */}
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => onAiMatchClick()}
+                disabled={aiLoading}
+                className="apple-btn-dark min-h-10 px-4 py-2 text-xs sm:px-5 sm:text-sm"
+              >
+                {aiLoading ? (
+                  <Loader2
+                    className="h-4 w-4 animate-spin"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Wand2 className="h-4 w-4" aria-hidden="true" />
+                )}
+                <span>{aiLoading ? t.aiMatchLoading : t.aiMatchButton}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onOpenAdvisor}
+                className="apple-btn-secondary min-h-10 px-4 py-2 text-xs sm:px-5 sm:text-sm"
+              >
+                <Compass
+                  className="h-4 w-4 text-[#0071e3] dark:text-[#2997ff]"
+                  aria-hidden="true"
+                />
+                <span>{isRtl ? 'مستشارك الذكي' : 'Smart Advisor'}</span>
+              </button>
+
+              {(activeQuery || selectedRegion !== 'all') && (
+                <button
+                  type="button"
+                  onClick={onClearSearch}
+                  className="apple-btn-ghost text-[#0066cc] dark:text-[#2997ff]"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{t.resetSearch}</span>
+                </button>
+              )}
+            </div>
+
+            {feedback && (
+              <div
+                id="search-feedback-banner"
+                role={feedback.type === 'error' ? 'alert' : 'status'}
+                aria-live="polite"
+                className={`mt-4 flex items-start gap-3 rounded-2xl border px-4 py-3.5 text-sm ${
+                  feedback.type === 'error'
+                    ? 'border-red-200 bg-red-50 text-red-900 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200'
+                    : 'border-emerald-200 bg-emerald-50 text-emerald-950 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200'
+                }`}
+              >
+                {feedback.type === 'error' ? (
+                  <AlertCircle
+                    className="mt-0.5 h-5 w-5 shrink-0 text-red-700 dark:text-red-400"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <CheckCircle2
+                    className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700 dark:text-emerald-400"
+                    aria-hidden="true"
+                  />
+                )}
+                <div className="space-y-1.5">
+                  <p className="font-semibold">{feedback.title}</p>
+                  <p className="leading-relaxed opacity-90">{feedback.message}</p>
+                  {feedback.type === 'error' && feedback.retryable && (
+                    <div className="flex flex-wrap items-center gap-3 pt-1.5">
+                      <button
+                        type="button"
+                        onClick={onInstantDirectoryMatch}
+                        className="apple-btn-dark min-h-9 px-4 py-1.5 text-xs"
+                      >
+                        <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{t.aiInstantFallbackBtn}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => onAiMatchClick()}
+                        disabled={aiLoading}
+                        className="inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold text-red-800 underline underline-offset-4 hover:text-red-950 disabled:opacity-50 dark:text-red-300 dark:hover:text-red-100 whitespace-nowrap cursor-pointer"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{t.aiRetryGeminiBtn}</span>
+                      </button>
+
+                      <button
+                        type="submit"
+                        className="inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold text-[#1d1d1f] underline underline-offset-4 hover:text-[#0066cc] dark:text-[#f5f5f7] dark:hover:text-[#2997ff] whitespace-nowrap cursor-pointer"
+                      >
+                        <Search className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{t.searchButton}</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </form>
+        </motion.div>
 
         {/* Upgraded Smart Match Recommendations Panel */}
         {aiResult && resolvedRecommendations.length > 0 && (
@@ -618,18 +650,30 @@ export function HeroSearchSection({
           </div>
           <div>
             <p className="text-xs text-[#515154] dark:text-[#a1a1a6]">
-              {t.metrics.requests}
+              {requestsCount > 0
+                ? t.metrics.requests
+                : isRtl
+                  ? 'القطاعات المتخصصة'
+                  : 'Specialized Sectors'}
             </p>
             <p className="mt-1.5 text-2xl font-bold tabular-nums text-[#1d1d1f] dark:text-[#f5f5f7]">
-              {requestsCount}
+              {requestsCount > 0 ? requestsCount : CATEGORIES.length}
             </p>
           </div>
           <div>
             <p className="text-xs text-[#515154] dark:text-[#a1a1a6]">
-              {t.metrics.accepted}
+              {acceptedClientsCount > 0
+                ? t.metrics.accepted
+                : isRtl
+                  ? 'متوسط سرعة الرد'
+                  : 'Avg. Response Speed'}
             </p>
             <p className="mt-1.5 text-2xl font-bold tabular-nums text-[#1d1d1f] dark:text-[#f5f5f7]">
-              {acceptedClientsCount}
+              {acceptedClientsCount > 0
+                ? acceptedClientsCount
+                : isRtl
+                  ? '< 24 ساعة'
+                  : '< 24h'}
             </p>
           </div>
         </motion.div>

@@ -17,6 +17,7 @@ import {
   type LahaSculptureController,
   type SculptureFinish,
 } from '../three/lahaSculpture';
+import { useTheme } from '../context/ThemeContext';
 import { LahaLogo } from './LahaLogo';
 
 interface Hero3DStageProps {
@@ -61,6 +62,7 @@ export function Hero3DStage({
   totalStartups,
   acceptedClientsCount,
 }: Hero3DStageProps) {
+  const { isDark } = useTheme();
   const stageContainerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const controllerRef = useRef<LahaSculptureController | null>(null);
@@ -111,6 +113,11 @@ export function Hero3DStage({
     controllerRef.current?.setFinish(finish);
   }, [finish]);
 
+  // Adapt lighting, PBR palette, contact shadow & orbital nodes seamlessly on Light/Dark mode switch
+  useEffect(() => {
+    controllerRef.current?.setTheme(isDark);
+  }, [isDark]);
+
   const activeRegionId =
     hoveredRegion ?? (selectedRegion !== 'all' ? selectedRegion : null);
 
@@ -145,8 +152,9 @@ export function Hero3DStage({
       controller = createLahaSculpture({
         canvas,
         width: rect.width || 480,
-        height: rect.height || 440,
+        height: rect.height || 420,
         initialFinish: finish,
+        initialIsDark: isDark,
         mode: 'hero',
       });
       controllerRef.current = controller;
@@ -271,6 +279,7 @@ export function Hero3DStage({
     canvas.addEventListener('pointerdown', onPointerDown);
     canvas.addEventListener('pointermove', onPointerMove);
     canvas.addEventListener('pointerup', onPointerUp);
+    canvas.addEventListener('pointercancel', onPointerLeave);
     canvas.addEventListener('pointerleave', onPointerLeave);
     canvas.addEventListener('webglcontextlost', onContextLost, false);
     canvas.addEventListener('webglcontextrestored', onContextRestored, false);
@@ -362,6 +371,7 @@ export function Hero3DStage({
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerup', onPointerUp);
+      canvas.removeEventListener('pointercancel', onPointerLeave);
       canvas.removeEventListener('pointerleave', onPointerLeave);
       canvas.removeEventListener('webglcontextlost', onContextLost);
       canvas.removeEventListener('webglcontextrestored', onContextRestored);
@@ -374,9 +384,15 @@ export function Hero3DStage({
   return (
     <div
       ref={stageContainerRef}
-      className="relative flex h-full min-h-[340px] flex-col justify-between overflow-hidden rounded-3xl border border-black/15 bg-[#0b0c10] text-white shadow-2xl dark:border-white/14 sm:min-h-[410px] lg:min-h-[460px]"
+      className="relative flex h-full min-h-[300px] flex-col justify-between overflow-visible bg-transparent sm:min-h-[360px] lg:min-h-[410px]"
     >
-      {/* Live 3D WebGL Canvas */}
+      {/* Whisper-soft seamless ambient radial halo (fades fully to transparent with zero edges) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -inset-4 bg-[radial-gradient(circle_at_50%_46%,rgba(0,113,227,0.075),transparent_62%)] dark:bg-[radial-gradient(circle_at_50%_46%,rgba(41,151,255,0.13),transparent_62%)]"
+      />
+
+      {/* Transparent Borderless Live 3D WebGL Canvas */}
       {!webglFailed ? (
         <canvas
           ref={canvasRef}
@@ -391,50 +407,44 @@ export function Hero3DStage({
         />
       ) : (
         <div
-          className="absolute inset-0 flex items-center justify-center bg-[radial-gradient(circle_at_50%_45%,rgba(41,151,255,0.22),rgba(11,12,16,1)_72%)]"
+          className="absolute inset-0 flex items-center justify-center"
           aria-hidden="true"
         >
-          <div className="flex h-28 w-28 items-center justify-center rounded-3xl border border-white/15 bg-[#16171d] shadow-2xl">
-            <LahaLogo className="h-14 w-14" inverted />
+          <div className="flex h-28 w-28 items-center justify-center rounded-3xl border border-[#d2d2d7]/70 bg-[#f5f5f7] shadow-lg dark:border-white/15 dark:bg-[#16171d]">
+            <LahaLogo className="h-14 w-14" inverted={isDark} />
           </div>
         </div>
       )}
 
-      {/* Subtle top & bottom gradient vignettes (zero backdrop-blur over WebGL) */}
-      <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-[#0b0c10]/90 to-transparent"
-        aria-hidden="true"
-      />
-      <div
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#0b0c10]/96 via-[#0b0c10]/70 to-transparent"
-        aria-hidden="true"
-      />
-
-      {/* Top HUD: Clean Active Region Counter */}
-      <div className="relative z-10 flex items-start justify-between gap-2 p-4 sm:p-5">
-        <div className="min-w-0 rounded-2xl border border-white/12 bg-[#121318]/92 px-3.5 py-2">
-          <div className="flex items-center gap-2">
-            <LahaLogo className="h-4 w-4 shrink-0" inverted />
-            <p className="truncate text-xs font-semibold text-white">
-              {activeRegionTitle}
-            </p>
-          </div>
-          <p className="mt-0.5 text-[11px] tabular-nums text-[#a1a1a6]">
-            {isAr
-              ? `${activeRegionCount} شركة متاحة · ${acceptedClientsCount} عميل مقبول`
-              : `${activeRegionCount} active startups · ${acceptedClientsCount} accepted`}
-          </p>
+      {/* Top Unboxed Editorial Region Readout (Zero-Pill Discipline, Zero backdrop-blur over WebGL) */}
+      <div className="pointer-events-none relative z-10 flex items-center justify-center pt-1 sm:justify-end sm:px-2">
+        <div className="inline-flex max-w-full items-center gap-2 text-xs text-[#515154] dark:text-[#a1a1a6]">
+          <span className="truncate font-semibold text-[#1d1d1f] dark:text-[#f5f5f7]">
+            {activeRegionTitle}
+          </span>
+          <span aria-hidden="true" className="text-[#86868b] dark:text-[#636366]">
+            ·
+          </span>
+          <span className="shrink-0 font-medium tabular-nums">
+            {acceptedClientsCount > 0
+              ? isAr
+                ? `${activeRegionCount} شركة · ${acceptedClientsCount} عميل`
+                : `${activeRegionCount} startups · ${acceptedClientsCount} accepted`
+              : isAr
+                ? `${activeRegionCount} شركة ناشئة`
+                : `${activeRegionCount} active startups`}
+          </span>
         </div>
       </div>
 
-      {/* Bottom Ultra-Clean Floating Dock (Zero backdrop-blur over WebGL) */}
+      {/* Bottom Ultra-Clean Floating Dock (Adapts seamlessly to Daylight & Dark modes) */}
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
-        className="relative z-10 mt-auto flex items-center justify-center p-4 sm:p-5"
+        className="pointer-events-none relative z-10 mt-auto flex items-center justify-center pb-1 pt-2"
       >
-        <div className="inline-flex items-center gap-2 rounded-full border border-white/14 bg-[#121318]/94 px-2.5 py-1.5">
+        <div className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-[#d2d2d7]/80 bg-white/94 px-2.5 py-1.5 text-[#1d1d1f] shadow-[0_4px_18px_rgba(0,0,0,0.06)] transition-colors dark:border-white/14 dark:bg-[#14151a]/94 dark:text-white dark:shadow-none">
           {/* Metallic Finish Swatches */}
           <div
             role="group"
@@ -453,12 +463,12 @@ export function Hero3DStage({
                   title={opt.label[lang]}
                   className={`flex h-7 w-7 items-center justify-center rounded-full transition-transform duration-150 active:scale-90 cursor-pointer ${
                     selected
-                      ? 'ring-2 ring-white ring-offset-2 ring-offset-[#121318]'
+                      ? 'ring-2 ring-[#1d1d1f] ring-offset-2 ring-offset-white dark:ring-white dark:ring-offset-[#14151a]'
                       : 'opacity-75 hover:opacity-100'
                   }`}
                 >
                   <span
-                    className={`h-3.5 w-3.5 rounded-full border border-black/25 ${opt.swatch}`}
+                    className={`h-3.5 w-3.5 rounded-full border border-black/20 dark:border-white/15 ${opt.swatch}`}
                     aria-hidden="true"
                   />
                 </button>
@@ -466,7 +476,10 @@ export function Hero3DStage({
             })}
           </div>
 
-          <span aria-hidden="true" className="h-4 w-px bg-white/15" />
+          <span
+            aria-hidden="true"
+            className="h-4 w-px bg-[#d2d2d7] dark:bg-white/15"
+          />
 
           {selectedRegion !== 'all' && (
             <button
@@ -474,7 +487,7 @@ export function Hero3DStage({
               onClick={() => onSelectRegion('all')}
               aria-label={isAr ? 'عرض جميع المناطق' : 'Show all regions'}
               title={isAr ? 'عرض جميع المناطق' : 'Show all regions'}
-              className="flex h-8 w-8 items-center justify-center rounded-full text-[#64d2ff] transition-all duration-150 hover:bg-white/10 active:scale-95 cursor-pointer"
+              className="flex h-8 w-8 items-center justify-center rounded-full text-[#0071e3] transition-all duration-150 hover:bg-black/5 active:scale-95 dark:text-[#64d2ff] dark:hover:bg-white/10 cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -505,7 +518,7 @@ export function Hero3DStage({
             className={`flex h-8 w-8 items-center justify-center rounded-full transition-all duration-150 active:scale-95 cursor-pointer ${
               exploded
                 ? 'bg-[#0071e3] text-white'
-                : 'text-[#f5f5f7] hover:bg-white/10'
+                : 'text-[#1d1d1f] hover:bg-black/5 dark:text-[#f5f5f7] dark:hover:bg-white/10'
             }`}
           >
             <Layers className="h-4 w-4" aria-hidden="true" />

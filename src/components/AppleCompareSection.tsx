@@ -129,7 +129,7 @@ export function AppleCompareSection({
       id="compare"
       className="border-b border-[#d2d2d7]/75 bg-white py-12 transition-colors duration-200 dark:border-white/10 dark:bg-black sm:py-16 lg:py-24"
     >
-      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+      <div className="duo-safe-container mx-auto max-w-5xl">
         {/* Centered Apple-style Compare Header */}
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-xs font-semibold text-[#0066cc] dark:text-[#2997ff] sm:text-sm">

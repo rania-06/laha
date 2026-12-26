@@ -50,6 +50,7 @@ export function CinematicIntroOverlay({
 
   const exitStartMsRef = useRef<number | null>(null);
   const exitDurationRef = useRef(NATURAL_EXIT_MS);
+  const exitTimerRef = useRef<number | null>(null);
   const completeCalledRef = useRef(false);
   const onRevealStartRef = useRef(onRevealStart);
   const onCompleteRef = useRef(onComplete);
@@ -69,12 +70,20 @@ export function CinematicIntroOverlay({
     // Begin revealing the real interface immediately behind the dissolving intro
     onRevealStartRef.current();
 
-    window.setTimeout(() => {
+    exitTimerRef.current = window.setTimeout(() => {
       if (!completeCalledRef.current) {
         completeCalledRef.current = true;
         onCompleteRef.current();
       }
     }, duration);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (exitTimerRef.current !== null) {
+        window.clearTimeout(exitTimerRef.current);
+      }
+    };
   }, []);
 
   // Keyboard Escape smooth skip

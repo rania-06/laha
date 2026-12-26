@@ -843,7 +843,7 @@ export default function App() {
 
       {dataError && (
         <div className="border-b border-amber-200 bg-amber-50 px-4 py-2.5 dark:border-amber-900/60 dark:bg-amber-950/40">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 text-xs text-amber-950 dark:text-amber-200 sm:px-6 lg:px-8">
+          <div className="duo-safe-container mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 text-xs text-amber-950 dark:text-amber-200 sm:px-6 lg:px-8">
             <div className="flex items-center gap-2">
               <AlertCircle className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" />
               <span>
@@ -1008,7 +1008,7 @@ export default function App() {
               id="how-it-works"
               className="border-b border-[#d2d2d7]/70 bg-[#f5f5f7] py-12 sm:py-16 lg:py-24 dark:border-[#2c2c2e] dark:bg-[#111113]"
             >
-              <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+              <div className="duo-safe-container mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
                 <div className="max-w-2xl">
                   <h2 className="text-2xl font-bold tracking-tight text-[#1d1d1f] sm:text-4xl dark:text-[#f5f5f7]">
                     {t.howItWorks.title}
@@ -1059,19 +1059,50 @@ export default function App() {
       </main>
 
       <footer className="border-t border-[#d2d2d7]/80 bg-[#f5f5f7] dark:border-[#2c2c2e] dark:bg-[#111113]">
-        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 py-8 text-sm text-[#515154] sm:flex-row sm:items-center sm:px-6 lg:px-8 dark:text-[#a1a1a6]">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <LahaLogo className="h-6 w-6 shrink-0" />
-            <span className="text-base font-bold text-[#1d1d1f] dark:text-[#f5f5f7]">
-              {t.brandName}
-            </span>
-            <span aria-hidden="true" className="text-[#d2d2d7] dark:text-[#38383a]">
-              ·
-            </span>
-            <span>{t.brandTagline}</span>
+        <div className="duo-safe-container mx-auto flex max-w-6xl flex-col gap-5 px-4 py-8 text-sm text-[#515154] sm:px-6 lg:px-8 dark:text-[#a1a1a6]">
+          <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <LahaLogo className="h-6 w-6 shrink-0" />
+              <span className="text-base font-bold text-[#1d1d1f] dark:text-[#f5f5f7]">
+                {t.brandName}
+              </span>
+              <span aria-hidden="true" className="text-[#d2d2d7] dark:text-[#38383a]">
+                ·
+              </span>
+              <span>{t.brandTagline}</span>
+            </div>
+
+            <nav
+              aria-label={lang === 'ar' ? 'روابط سريعة' : 'Quick links'}
+              className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium"
+            >
+              {(
+                [
+                  { id: 'directory', label: t.nav.directory },
+                  { id: 'compare', label: t.nav.compare },
+                  { id: 'how-it-works', label: t.nav.howItWorks },
+                  { id: 'workspace', label: t.nav.workspace },
+                ] as const
+              ).map((item) => (
+                <a
+                  key={item.id}
+                  href={`#${item.id}`}
+                  onClick={(e) => {
+                    if (activeView !== 'marketplace') {
+                      e.preventDefault();
+                      setActiveView('marketplace');
+                      window.setTimeout(() => scrollToElement(item.id), 140);
+                    }
+                  }}
+                  className="text-[#515154] transition-colors hover:text-[#1d1d1f] dark:text-[#a1a1a6] dark:hover:text-[#f5f5f7]"
+                >
+                  {item.label}
+                </a>
+              ))}
+            </nav>
           </div>
 
-          <p className="text-xs text-[#515154] dark:text-[#a1a1a6]">
+          <p className="border-t border-[#d2d2d7]/60 pt-4 text-xs text-[#6e6e73] dark:border-[#2c2c2e] dark:text-[#8e8e93]">
             {t.footer.note}
           </p>
         </div>

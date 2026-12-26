@@ -188,16 +188,77 @@ function parseCandidates(raw: unknown): StartupCandidateInput[] {
 
 async function startServer() {
   const app = express();
+  app.disable('x-powered-by');
+  app.set('trust proxy', 1);
+
+  // Safe baseline security headers (do not set X-Frame-Options because preview runs inside an iframe)
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    next();
+  });
+
   app.use(express.json({ limit: '256kb' }));
+
+  // Return clean 400 JSON instead of Express HTML trace on malformed JSON payloads
+  app.use(
+    (
+      err: unknown,
+      _req: express.Request,
+      res: express.Response,
+      next: express.NextFunction
+    ) => {
+      if (err && typeof err === 'object' && 'status' in err && (err as { status?: number }).status === 400) {
+        res.status(400).json({ error: 'Invalid JSON request payload.' });
+        return;
+      }
+      next(err);
+    }
+  );
+
+  // Lightweight per-IP sliding-window rate limiter for AI endpoints (24 req / 60s)
+  const aiRateWindowMs = 60_000;
+  const aiRateMaxRequests = 24;
+  const aiRateHits = new Map<string, number[]>();
+
+  const aiRateLimiter: express.RequestHandler = (req, res, next) => {
+    const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    const now = Date.now();
+    const recent = (aiRateHits.get(ip) ?? []).filter(
+      (ts) => now - ts < aiRateWindowMs
+    );
+    if (recent.length >= aiRateMaxRequests) {
+      const lang =
+        (req.body as Record<string, unknown> | undefined)?.lang === 'en'
+          ? 'en'
+          : 'ar';
+      res.status(429).json({
+        error:
+          lang === 'ar'
+            ? 'وصلت إلى الحد المؤقت لطلبات الذكاء الاصطناعي. يرجى الانتظار دقيقة ثم المحاولة مجددًا.'
+            : 'Too many AI requests in a short window. Please wait a minute and try again.',
+      });
+      return;
+    }
+    recent.push(now);
+    aiRateHits.set(ip, recent);
+    if (aiRateHits.size > 500) {
+      for (const [key, timestamps] of aiRateHits) {
+        if (timestamps.every((ts) => now - ts >= aiRateWindowMs)) {
+          aiRateHits.delete(key);
+        }
+      }
+    }
+    next();
+  };
 
   app.get('/api/health', (_req, res) => {
     res.json({
       status: 'ok',
-      geminiConfigured: Boolean(getGeminiClient()),
     });
   });
 
-  app.post('/api/ai/match', async (req, res) => {
+  app.post('/api/ai/match', aiRateLimiter, async (req, res) => {
     try {
       const body = (req.body ?? {}) as Record<string, unknown>;
       const lang: 'ar' | 'en' = body.lang === 'en' ? 'en' : 'ar';
@@ -228,11 +289,12 @@ async function startServer() {
 
       const ai = getGeminiClient();
       if (!ai) {
+        console.error('[api/ai/match] GEMINI_API_KEY is missing from server environment.');
         res.status(503).json({
           error:
             lang === 'ar'
-              ? 'مفتاح GEMINI_API_KEY غير مضاف في إعدادات البيئة (Settings > Secrets). أضف المفتاح لتفعيل الترشيح الذكي.'
-              : 'GEMINI_API_KEY is not configured in Settings > Secrets. Add an API key to enable AI matching.',
+              ? 'خدمة الترشيح الذكي غير متاحة حاليًا. يمكنك استخدام الترشيح الفوري من الدليل أو البحث المباشر.'
+              : 'Smart matching is currently unavailable. You can use instant directory matching or direct search.',
         });
         return;
       }
@@ -443,8 +505,8 @@ async function startServer() {
         res.status(429).json({
           error:
             lang === 'ar'
-              ? 'تم تجاوز حد الطلبات المؤقت لخدمة الذكاء الاصطناعي. يرجى المحاولة بعد قليل أو مراجعة حصتك في Settings > Secrets.'
-              : 'The AI rate limit was reached. Please wait a moment or check your API key quota in Settings > Secrets.',
+              ? 'تم تجاوز حد الطلبات المؤقت لخدمة الذكاء الاصطناعي. يرجى الانتظار قليلًا ثم إعادة المحاولة.'
+              : 'The AI rate limit was reached temporarily. Please wait a moment and try again.',
         });
         return;
       }
@@ -453,8 +515,8 @@ async function startServer() {
         res.status(502).json({
           error:
             lang === 'ar'
-              ? 'تعذّر التحقق من صلاحية مفتاح GEMINI_API_KEY. يرجى مراجعة المفتاح في Settings > Secrets.'
-              : 'Unable to authenticate with Gemini API. Please check GEMINI_API_KEY in Settings > Secrets.',
+              ? 'تعذّر إتمام الاتصال بخدمة الترشيح الذكي حاليًا. يمكنك استخدام الترشيح الفوري من الدليل.'
+              : 'Smart matching could not connect right now. You can use instant directory matching instead.',
         });
         return;
       }
@@ -468,7 +530,7 @@ async function startServer() {
     }
   });
 
-  app.post('/api/ai/advisor', async (req, res) => {
+  app.post('/api/ai/advisor', aiRateLimiter, async (req, res) => {
     try {
       const body = (req.body ?? {}) as Record<string, unknown>;
       const lang: 'ar' | 'en' = body.lang === 'en' ? 'en' : 'ar';
@@ -507,11 +569,12 @@ async function startServer() {
 
       const ai = getGeminiClient();
       if (!ai) {
+        console.error('[api/ai/advisor] GEMINI_API_KEY is missing from server environment.');
         res.status(503).json({
           error:
             lang === 'ar'
-              ? 'مفتاح GEMINI_API_KEY غير مضاف في إعدادات البيئة (Settings > Secrets). أضف المفتاح لتفعيل المستشار الذكي.'
-              : 'GEMINI_API_KEY is not configured in Settings > Secrets. Add an API key to enable Smart Advisor.',
+              ? 'خدمة المستشار الذكي غير متاحة حاليًا. يرجى المحاولة لاحقًا أو تصفح الدليل والمقارنة.'
+              : 'Smart Advisor is currently unavailable. Please try again later or explore the directory.',
         });
         return;
       }
@@ -681,8 +744,8 @@ async function startServer() {
         res.status(429).json({
           error:
             lang === 'ar'
-              ? 'تم بلوغ الحد المؤقت لطلبات الذكاء الاصطناعي. يرجى الانتظار قليلًا أو مراجعة المفتاح في Settings > Secrets.'
-              : 'Rate limit reached temporarily. Please wait a moment or check your key in Settings > Secrets.',
+              ? 'تم بلوغ الحد المؤقت لطلبات المستشار الذكي. يرجى الانتظار قليلًا ثم المحاولة مجددًا.'
+              : 'Smart Advisor rate limit reached temporarily. Please wait a moment and try again.',
         });
         return;
       }
@@ -691,8 +754,8 @@ async function startServer() {
         res.status(502).json({
           error:
             lang === 'ar'
-              ? 'تعذّر التحقق من صلاحية مفتاح GEMINI_API_KEY. يرجى مراجعة المفتاح في Settings > Secrets.'
-              : 'Unable to authenticate with Gemini API. Please check GEMINI_API_KEY in Settings > Secrets.',
+              ? 'تعذّر الاتصال بخدمة المستشار الذكي حاليًا. يرجى المحاولة لاحقًا.'
+              : 'Unable to connect to Smart Advisor right now. Please try again later.',
         });
         return;
       }

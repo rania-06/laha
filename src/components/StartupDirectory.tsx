@@ -100,7 +100,7 @@ export function StartupDirectory({
       id="directory"
       className="border-b border-[#d2d2d7]/75 bg-[#f5f5f7] py-12 transition-colors duration-200 dark:border-white/10 dark:bg-[#111113] sm:py-16 lg:py-24"
     >
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+      <div className="duo-safe-container mx-auto max-w-6xl">
         <div className="max-w-3xl">
           <h2 className="text-2xl font-bold tracking-tight text-[#1d1d1f] dark:text-[#f5f5f7] sm:text-4xl">
             {t.title}

@@ -39,7 +39,7 @@ export interface FinishPalette {
   ringColor: number;
 }
 
-const FINISH_PALETTES: Record<SculptureFinish, FinishPalette> = {
+const DARK_FINISH_PALETTES: Record<SculptureFinish, FinishPalette> = {
   titanium: {
     frameColor: 0xd2d0cb,
     armColor: 0xe8e6e1,
@@ -74,6 +74,71 @@ const FINISH_PALETTES: Record<SculptureFinish, FinishPalette> = {
     ringColor: 0x5882ba,
   },
 };
+
+/**
+ * Richer, high-contrast studio metal & sapphire tones calibrated for crisp legibility on pure white Daylight mode.
+ */
+const LIGHT_FINISH_PALETTES: Record<SculptureFinish, FinishPalette> = {
+  titanium: {
+    frameColor: 0x989ca6,
+    armColor: 0xc2c6cf,
+    chassisColor: 0x2b2d34,
+    glassColor: 0x0e1a2e,
+    arcColor: 0x0071e3,
+    arcEmissive: 0x0052b0,
+    orbColor: 0x0a84ff,
+    rimLightColor: 0x0071e3,
+    ringColor: 0x636874,
+  },
+  obsidian: {
+    frameColor: 0x22242a,
+    armColor: 0x454954,
+    chassisColor: 0x111216,
+    glassColor: 0x070a12,
+    arcColor: 0x0071e3,
+    arcEmissive: 0x0055c4,
+    orbColor: 0x2997ff,
+    rimLightColor: 0x0071e3,
+    ringColor: 0x3b3f4a,
+  },
+  sapphire: {
+    frameColor: 0x1a3560,
+    armColor: 0x4d82c8,
+    chassisColor: 0x0f1f3a,
+    glassColor: 0x081730,
+    arcColor: 0x0071e3,
+    arcEmissive: 0x005ac2,
+    orbColor: 0x38bdf8,
+    rimLightColor: 0x0284c7,
+    ringColor: 0x3b6399,
+  },
+};
+
+/**
+ * Soft procedural radial shadow texture for physically grounding the floating sculpture in Light Mode.
+ */
+function createContactShadowTexture(): THREE.CanvasTexture {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const cx = size / 2;
+    const cy = size / 2;
+    const grad = ctx.createRadialGradient(cx, cy, 8, cx, cy, cx);
+    grad.addColorStop(0, 'rgba(15, 23, 42, 0.34)');
+    grad.addColorStop(0.45, 'rgba(15, 23, 42, 0.14)');
+    grad.addColorStop(0.8, 'rgba(15, 23, 42, 0.03)');
+    grad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
 
 const SOFTWARE_GL_REGEX =
   /swiftshader|llvmpipe|softpipe|mesa\s+offscreen|microsoft basic render|angle.*google.*swiftshader/i;
@@ -356,6 +421,7 @@ export interface LahaSculptureController {
   hitMeshes: THREE.Mesh[];
   isSoftwareGl: boolean;
   setFinish: (finish: SculptureFinish) => void;
+  setTheme: (isDark: boolean) => void;
   resize: (width: number, height: number) => void;
   update: (dt: number, elapsed: number, state: LahaSculptureUpdateState) => void;
   render: () => void;
@@ -367,6 +433,7 @@ export interface CreateLahaSculptureOptions {
   width: number;
   height: number;
   initialFinish?: SculptureFinish;
+  initialIsDark?: boolean;
   mode: 'intro' | 'hero';
 }
 
@@ -384,16 +451,21 @@ export function createLahaSculpture(
     height,
     mode,
     initialFinish = 'titanium',
+    initialIsDark = true,
   } = options;
 
   const isSoftwareGl = detectSoftwareWebGL();
+  const isHeroTransparent = mode === 'hero';
+  let currentFinish: SculptureFinish = initialFinish;
+  let currentIsDark = mode === 'intro' ? true : initialIsDark;
+
   const safeW = Math.max(width, 2);
   const safeH = Math.max(height, 2);
 
   const renderer = new THREE.WebGLRenderer({
     canvas,
     antialias: !isSoftwareGl,
-    alpha: false,
+    alpha: isHeroTransparent,
     powerPreference: 'high-performance',
     preserveDrawingBuffer: false,
   });
@@ -402,13 +474,21 @@ export function createLahaSculpture(
   renderer.setPixelRatio(dpr);
   renderer.setSize(safeW, safeH, false);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.18;
+  renderer.toneMappingExposure = currentIsDark ? 1.18 : 1.08;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = false;
+  if (isHeroTransparent) {
+    renderer.setClearColor(0x000000, 0);
+  }
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(mode === 'intro' ? 0x050507 : 0x0b0c10);
-  scene.fog = new THREE.FogExp2(mode === 'intro' ? 0x050507 : 0x0b0c10, 0.048);
+  if (isHeroTransparent) {
+    scene.background = null;
+    scene.fog = null;
+  } else {
+    scene.background = new THREE.Color(0x050507);
+    scene.fog = new THREE.FogExp2(0x050507, 0.048);
+  }
 
   const camera = new THREE.PerspectiveCamera(
     mode === 'intro' ? 35 : 37,
@@ -416,7 +496,7 @@ export function createLahaSculpture(
     0.1,
     60
   );
-  camera.position.set(0, 0.18, mode === 'intro' ? 8.2 : 6.75);
+  camera.position.set(0, 0.14, mode === 'intro' ? 8.2 : 6.55);
   camera.lookAt(0, 0, 0);
 
   // Studio Image-Based Lighting (IBL) via RoomEnvironment for realistic metallic & crystal speculars
@@ -429,7 +509,11 @@ export function createLahaSculpture(
   pmremGenerator.dispose();
 
   // Balanced 3-Point Studio Lighting + Focal Sapphire Core Glow
-  const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x11131a, 0.88);
+  const hemiLight = new THREE.HemisphereLight(
+    currentIsDark ? 0xdbeafe : 0xffffff,
+    currentIsDark ? 0x11131a : 0xdde4ef,
+    currentIsDark ? 0.88 : 1.18
+  );
   scene.add(hemiLight);
 
   const keyLight = new THREE.DirectionalLight(0xfff6eb, 2.55);
@@ -450,7 +534,9 @@ export function createLahaSculpture(
 
   // Procedural brushed titanium texture (zero external URLs, zero 404s)
   const brushedTexture = createBrushedTitaniumTexture();
-  const palette = FINISH_PALETTES[initialFinish];
+  const palette = (
+    currentIsDark ? DARK_FINISH_PALETTES : LIGHT_FINISH_PALETTES
+  )[initialFinish];
 
   const titaniumFrameMat = new THREE.MeshPhysicalMaterial({
     color: palette.frameColor,
@@ -810,6 +896,21 @@ export function createLahaSculpture(
   particleMesh.computeBoundingSphere();
   scene.add(particleMesh);
 
+  // Soft Apple-studio radial floor shadow plane (visible in Daylight hero mode to ground the floating object)
+  const contactShadowTexture = createContactShadowTexture();
+  const contactShadowGeo = new THREE.PlaneGeometry(4.2, 4.2);
+  const contactShadowMat = new THREE.MeshBasicMaterial({
+    map: contactShadowTexture,
+    transparent: true,
+    depthWrite: false,
+    opacity: isHeroTransparent && !currentIsDark ? 0.52 : 0,
+  });
+  const contactShadowMesh = new THREE.Mesh(contactShadowGeo, contactShadowMat);
+  contactShadowMesh.rotation.x = -Math.PI / 2;
+  contactShadowMesh.position.set(0, -1.78, 0);
+  contactShadowMesh.visible = isHeroTransparent && !currentIsDark;
+  scene.add(contactShadowMesh);
+
   // Explodable emblem part handles cached once (zero GC in loop)
   const explodeParts: Array<{
     obj: THREE.Object3D;
@@ -864,8 +965,12 @@ export function createLahaSculpture(
   let currentRotY = mode === 'intro' ? -0.62 : 0.08;
   let idleAngle = 0;
 
-  const setFinish = (finish: SculptureFinish) => {
-    const p = FINISH_PALETTES[finish];
+  const applyAppearance = () => {
+    const paletteMap = currentIsDark
+      ? DARK_FINISH_PALETTES
+      : LIGHT_FINISH_PALETTES;
+    const p = paletteMap[currentFinish];
+
     titaniumFrameMat.color.setHex(p.frameColor);
     titaniumArmMat.color.setHex(p.armColor);
     backChassisMat.color.setHex(p.chassisColor);
@@ -879,6 +984,53 @@ export function createLahaSculpture(
     rimLight.color.setHex(p.rimLightColor);
     corePointLight.color.setHex(p.arcColor);
     orbitalRingMat.color.setHex(p.ringColor);
+
+    if (currentIsDark) {
+      hemiLight.color.setHex(0xdbeafe);
+      hemiLight.groundColor.setHex(0x11131a);
+      hemiLight.intensity = 0.88;
+      keyLight.intensity = 2.55;
+      fillLight.intensity = 1.05;
+      rimLight.intensity = 3.1;
+      renderer.toneMappingExposure = 1.18;
+      particleMat.color.setHex(0x9ec5fe);
+      particleMat.opacity = 0.38;
+      contactShadowMat.opacity = 0;
+      contactShadowMesh.visible = false;
+      for (let i = 0; i < regionalNodes.length; i++) {
+        regionalNodes[i].haloMaterial.color.setHex(0xcbd5e1);
+        regionalNodes[i].arcMaterial.color.setHex(0x2997ff);
+      }
+    } else {
+      hemiLight.color.setHex(0xffffff);
+      hemiLight.groundColor.setHex(0xdde4ef);
+      hemiLight.intensity = 1.18;
+      keyLight.intensity = 2.75;
+      fillLight.intensity = 1.35;
+      rimLight.intensity = 2.6;
+      renderer.toneMappingExposure = 1.08;
+      particleMat.color.setHex(0x0071e3);
+      particleMat.opacity = 0.24;
+      contactShadowMat.opacity = isHeroTransparent ? 0.52 : 0;
+      contactShadowMesh.visible = isHeroTransparent;
+      for (let i = 0; i < regionalNodes.length; i++) {
+        regionalNodes[i].haloMaterial.color.setHex(0x475569);
+        regionalNodes[i].arcMaterial.color.setHex(0x0066cc);
+      }
+    }
+  };
+
+  applyAppearance();
+
+  const setFinish = (finish: SculptureFinish) => {
+    currentFinish = finish;
+    applyAppearance();
+  };
+
+  const setTheme = (isDark: boolean) => {
+    if (mode === 'intro') return;
+    currentIsDark = isDark;
+    applyAppearance();
   };
 
   const resize = (nextW: number, nextH: number) => {
@@ -904,7 +1056,11 @@ export function createLahaSculpture(
       clampedDt
     );
 
-    emblemGroup.position.set(0, Math.sin(elapsed * 1.25) * 0.055, 0);
+    const floatWave = Math.sin(elapsed * 1.25);
+    emblemGroup.position.set(0, floatWave * 0.055, 0);
+    if (contactShadowMesh.visible) {
+      contactShadowMesh.scale.setScalar(1 - floatWave * 0.035);
+    }
 
     for (let i = 0; i < explodeParts.length; i++) {
       const p = explodeParts[i];
@@ -978,26 +1134,57 @@ export function createLahaSculpture(
         node.basePosition.y + Math.sin(elapsed * 1.55 + i * 1.1) * 0.045;
       node.haloMesh.rotation.z = elapsed * (isSelected ? 1.4 : 0.55) + i;
 
-      const targetCoreEmissive = isSelected
-        ? 2.85
-        : isHovered
-          ? 2.1
-          : hasSpecificRegion
-            ? 0.55
-            : 1.25;
+      const targetCoreEmissive = currentIsDark
+        ? isSelected
+          ? 2.85
+          : isHovered
+            ? 2.1
+            : hasSpecificRegion
+              ? 0.55
+              : 1.25
+        : isSelected
+          ? 1.75
+          : isHovered
+            ? 1.3
+            : hasSpecificRegion
+              ? 0.35
+              : 0.72;
+
       node.coreMaterial.emissiveIntensity = THREE.MathUtils.damp(
         node.coreMaterial.emissiveIntensity,
         targetCoreEmissive,
         7,
         clampedDt
       );
-      node.coreMaterial.color.setHex(
-        isSelected ? 0xe0f2fe : isHovered ? 0xbae6fd : 0x7dd3fc
-      );
+
+      if (currentIsDark) {
+        node.coreMaterial.color.setHex(
+          isSelected ? 0xe0f2fe : isHovered ? 0xbae6fd : 0x7dd3fc
+        );
+      } else {
+        node.coreMaterial.color.setHex(
+          isSelected ? 0x0055cc : isHovered ? 0x0071e3 : 0x0284c7
+        );
+      }
 
       const targetArcOpacity =
         localReveal *
-        (isSelected ? 0.82 : isHovered ? 0.58 : hasSpecificRegion ? 0.1 : 0.22);
+        (currentIsDark
+          ? isSelected
+            ? 0.82
+            : isHovered
+              ? 0.58
+              : hasSpecificRegion
+                ? 0.1
+                : 0.22
+          : isSelected
+            ? 0.86
+            : isHovered
+              ? 0.62
+              : hasSpecificRegion
+                ? 0.16
+                : 0.32);
+
       node.arcMaterial.opacity = THREE.MathUtils.damp(
         node.arcMaterial.opacity,
         targetArcOpacity,
@@ -1029,6 +1216,7 @@ export function createLahaSculpture(
       }
     });
     brushedTexture.dispose();
+    contactShadowTexture.dispose();
     envTarget.dispose();
     renderer.dispose();
   };
@@ -1044,6 +1232,7 @@ export function createLahaSculpture(
     hitMeshes,
     isSoftwareGl,
     setFinish,
+    setTheme,
     resize,
     update,
     render,

@@ -25,7 +25,10 @@ import {
 } from '../data/startups';
 import { useAuth } from '../context/AuthContext';
 import { UI_COPY, type Language } from '../i18n/translations';
-import type { StartupMutationInput } from '../services/firestoreService';
+import {
+  FIELD_LIMITS,
+  type StartupMutationInput,
+} from '../services/firestoreService';
 
 export type WorkspaceTab = 'startup' | 'client';
 
@@ -73,7 +76,8 @@ function hasMeaningfulLetters(value: string): boolean {
 function parseNumericBudget(raw: string): number {
   const digits = raw.replace(/[^\d]/g, '');
   const parsed = Number.parseInt(digits, 10);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : 10000;
+  if (!Number.isFinite(parsed) || parsed < 0) return 10000;
+  return Math.min(10000000, parsed);
 }
 
 export function MatchingWorkspace({
@@ -124,6 +128,18 @@ export function MatchingWorkspace({
   const [submittingClient, setSubmittingClient] = useState(false);
   const [clientFeedback, setClientFeedback] = useState<FormFeedback | null>(null);
   const [clientInvalidFields, setClientInvalidFields] = useState<string[]>([]);
+
+  const clearStartupInvalid = (field: string) => {
+    setStartupInvalidFields((prev) =>
+      prev.includes(field) ? prev.filter((f) => f !== field) : prev
+    );
+  };
+
+  const clearClientInvalid = (field: string) => {
+    setClientInvalidFields((prev) =>
+      prev.includes(field) ? prev.filter((f) => f !== field) : prev
+    );
+  };
 
   // Pre-fill profile defaults when logged in
   useEffect(() => {
@@ -405,7 +421,7 @@ export function MatchingWorkspace({
       id="workspace"
       className="bg-white py-12 sm:py-16 lg:py-24 dark:bg-black"
     >
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+      <div className="duo-safe-container mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
           {/* Column 1: Dual-Mode Interactive Form */}
           <div className="lg:col-span-6">
@@ -475,8 +491,12 @@ export function MatchingWorkspace({
                     <input
                       id="startup-name"
                       type="text"
+                      maxLength={FIELD_LIMITS.startupName.max}
                       value={startupName}
-                      onChange={(e) => setStartupName(e.target.value)}
+                      onChange={(e) => {
+                        setStartupName(e.target.value);
+                        clearStartupInvalid('startupName');
+                      }}
                       placeholder={t.startupForm.namePlaceholder}
                       aria-invalid={startupInvalidFields.includes('startupName')}
                       className={`mt-1.5 min-h-11 w-full rounded-xl border px-3.5 py-2.5 text-sm text-[#1d1d1f] placeholder:text-[#6e6e73] dark:text-[#f5f5f7] dark:placeholder:text-[#8e8e93] ${
@@ -527,8 +547,12 @@ export function MatchingWorkspace({
                   <input
                     id="service-title"
                     type="text"
+                    maxLength={FIELD_LIMITS.serviceTitle.max}
                     value={serviceTitle}
-                    onChange={(e) => setServiceTitle(e.target.value)}
+                    onChange={(e) => {
+                      setServiceTitle(e.target.value);
+                      clearStartupInvalid('serviceTitle');
+                    }}
                     placeholder={t.startupForm.titlePlaceholder}
                     aria-invalid={startupInvalidFields.includes('serviceTitle')}
                     className={`mt-1.5 min-h-11 w-full rounded-xl border px-3.5 py-2.5 text-sm text-[#1d1d1f] placeholder:text-[#6e6e73] dark:text-[#f5f5f7] dark:placeholder:text-[#8e8e93] ${
@@ -579,6 +603,7 @@ export function MatchingWorkspace({
                     <input
                       id="startup-city"
                       type="text"
+                      maxLength={FIELD_LIMITS.city.max}
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
                       placeholder={t.startupForm.cityPlaceholder}
@@ -598,6 +623,7 @@ export function MatchingWorkspace({
                     <input
                       id="delivery-time"
                       type="text"
+                      maxLength={FIELD_LIMITS.deliveryTime.max}
                       value={deliveryTime}
                       onChange={(e) => setDeliveryTime(e.target.value)}
                       placeholder={t.startupForm.deliveryPlaceholder}
@@ -615,6 +641,7 @@ export function MatchingWorkspace({
                     <input
                       id="starting-budget"
                       type="text"
+                      maxLength={FIELD_LIMITS.startingBudget.max}
                       value={startingBudget}
                       onChange={(e) => setStartingBudget(e.target.value)}
                       placeholder={t.startupForm.budgetPlaceholder}
@@ -633,8 +660,12 @@ export function MatchingWorkspace({
                   <textarea
                     id="service-summary"
                     rows={3}
+                    maxLength={FIELD_LIMITS.summary.max}
                     value={summary}
-                    onChange={(e) => setSummary(e.target.value)}
+                    onChange={(e) => {
+                      setSummary(e.target.value);
+                      clearStartupInvalid('summary');
+                    }}
                     placeholder={t.startupForm.summaryPlaceholder}
                     aria-invalid={startupInvalidFields.includes('summary')}
                     className={`mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-sm text-[#1d1d1f] placeholder:text-[#6e6e73] dark:text-[#f5f5f7] dark:placeholder:text-[#8e8e93] ${
@@ -656,6 +687,7 @@ export function MatchingWorkspace({
                     <input
                       id="service-deliverables"
                       type="text"
+                      maxLength={FIELD_LIMITS.deliverables.max}
                       value={deliverables}
                       onChange={(e) => setDeliverables(e.target.value)}
                       placeholder={
@@ -675,6 +707,7 @@ export function MatchingWorkspace({
                     <input
                       id="startup-contact"
                       type="text"
+                      maxLength={FIELD_LIMITS.contactChannel.max}
                       value={contactChannel}
                       onChange={(e) => setContactChannel(e.target.value)}
                       placeholder={isAr ? 'موقع الشركة أو بريد الأعمال' : 'Website or work email'}
@@ -693,8 +726,12 @@ export function MatchingWorkspace({
                   <input
                     id="ideal-client"
                     type="text"
+                    maxLength={FIELD_LIMITS.idealClient.max}
                     value={idealClient}
-                    onChange={(e) => setIdealClient(e.target.value)}
+                    onChange={(e) => {
+                      setIdealClient(e.target.value);
+                      clearStartupInvalid('idealClient');
+                    }}
                     placeholder={t.startupForm.idealPlaceholder}
                     aria-invalid={startupInvalidFields.includes('idealClient')}
                     className={`mt-1.5 min-h-11 w-full rounded-xl border px-3.5 py-2.5 text-sm text-[#1d1d1f] placeholder:text-[#6e6e73] dark:text-[#f5f5f7] dark:placeholder:text-[#8e8e93] ${
@@ -708,7 +745,7 @@ export function MatchingWorkspace({
                 <button
                   type="submit"
                   disabled={submittingStartup}
-                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#0071e3] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#0062c4] disabled:opacity-60 cursor-pointer sm:w-auto"
+                  className="apple-btn-primary min-h-12 w-full px-6 py-3 text-sm disabled:opacity-60 sm:w-auto"
                 >
                   {submittingStartup && <Loader2 className="h-4 w-4 animate-spin" />}
                   {!user && <LogIn className="h-4 w-4" aria-hidden="true" />}
@@ -854,8 +891,12 @@ export function MatchingWorkspace({
                     <input
                       id="client-name"
                       type="text"
+                      maxLength={FIELD_LIMITS.clientName.max}
                       value={clientName}
-                      onChange={(e) => setClientName(e.target.value)}
+                      onChange={(e) => {
+                        setClientName(e.target.value);
+                        clearClientInvalid('clientName');
+                      }}
                       placeholder={t.clientForm.namePlaceholder}
                       aria-invalid={clientInvalidFields.includes('clientName')}
                       className={`mt-1.5 min-h-11 w-full rounded-xl border px-3.5 py-2.5 text-sm text-[#1d1d1f] placeholder:text-[#6e6e73] dark:text-[#f5f5f7] dark:placeholder:text-[#8e8e93] ${
@@ -876,6 +917,7 @@ export function MatchingWorkspace({
                     <input
                       id="client-contact"
                       type="text"
+                      maxLength={FIELD_LIMITS.clientContact.max}
                       value={clientContact}
                       onChange={(e) => setClientContact(e.target.value)}
                       placeholder={isAr ? 'جوال أو بريد إلكتروني' : 'Phone or email'}
@@ -983,8 +1025,12 @@ export function MatchingWorkspace({
                   <textarea
                     id="need-description"
                     rows={4}
+                    maxLength={FIELD_LIMITS.needDescription.max}
                     value={needDescription}
-                    onChange={(e) => setNeedDescription(e.target.value)}
+                    onChange={(e) => {
+                      setNeedDescription(e.target.value);
+                      clearClientInvalid('needDescription');
+                    }}
                     placeholder={t.clientForm.needPlaceholder}
                     aria-invalid={clientInvalidFields.includes('needDescription')}
                     className={`mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-sm text-[#1d1d1f] placeholder:text-[#6e6e73] dark:text-[#f5f5f7] dark:placeholder:text-[#8e8e93] ${
@@ -998,7 +1044,7 @@ export function MatchingWorkspace({
                 <button
                   type="submit"
                   disabled={submittingClient}
-                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#0071e3] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#0062c4] disabled:opacity-60 cursor-pointer sm:w-auto"
+                  className="apple-btn-primary min-h-12 w-full px-6 py-3 text-sm disabled:opacity-60 sm:w-auto"
                 >
                   {submittingClient && <Loader2 className="h-4 w-4 animate-spin" />}
                   {!user && <LogIn className="h-4 w-4" aria-hidden="true" />}
@@ -1099,7 +1145,7 @@ export function MatchingWorkspace({
                 <button
                   type="button"
                   onClick={() => onRequireAuth('dashboard')}
-                  className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#0071e3] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0062c4] cursor-pointer"
+                  className="apple-btn-primary mt-5 min-h-11 px-6 text-sm"
                 >
                   <LogIn className="h-4 w-4" aria-hidden="true" />
                   <span>{isAr ? 'تسجيل الدخول لعرض الطلبات' : 'Sign In to View Requests'}</span>
@@ -1271,6 +1317,23 @@ export function MatchingWorkspace({
                         </div>
                       );
                     })
+                  )}
+
+                  {filteredRequests.length > 5 && (
+                    <div className="p-4 text-center">
+                      <button
+                        type="button"
+                        onClick={onOpenDashboard}
+                        className="apple-btn-ghost text-xs"
+                      >
+                        <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>
+                          {isAr
+                            ? `عرض جميع الطلبات (${filteredRequests.length}) في لوحة الإدارة`
+                            : `View all ${filteredRequests.length} requests in Dashboard`}
+                        </span>
+                      </button>
+                    </div>
                   )}
                 </div>
               </>

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertCircle,
@@ -21,6 +21,7 @@ import {
   type RegionId,
 } from '../data/startups';
 import { useAuth, type AuthErrorCode } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import type { Language } from '../i18n/translations';
 import { LahaLogo } from './LahaLogo';
 
@@ -116,6 +117,7 @@ export function AuthPage({
     signOutUser,
     clearAuthError,
   } = useAuth();
+  const { isDark } = useTheme();
 
   const isAr = lang === 'ar';
   const BackArrow = isAr ? ArrowRight : ArrowLeft;
@@ -145,16 +147,29 @@ export function AuthPage({
     if (reason === 'startup') setAccountType('startup');
   }, [reason]);
 
+  const syncedUidRef = useRef<string | null>(null);
+
   useEffect(() => {
-    if (user && !displayName) {
-      setDisplayName(user.displayName || '');
+    if (user && syncedUidRef.current !== user.uid) {
+      syncedUidRef.current = user.uid;
+      if (user.displayName) {
+        setDisplayName(user.displayName);
+      }
+    } else if (!user) {
+      syncedUidRef.current = null;
     }
-  }, [user, displayName]);
+  }, [user]);
 
   const showOnboarding = Boolean(user && needsOnboarding);
 
+  const clearInlineErrors = () => {
+    if (localError) setLocalError(null);
+    if (authError) clearAuthError();
+  };
+
   const handleSwitchTab = (next: AuthTab) => {
     setTab(next);
+    setShowPassword(false);
     setLocalError(null);
     setResetSent(false);
     clearAuthError();
@@ -317,7 +332,7 @@ export function AuthPage({
 
   return (
     <section className="min-h-[calc(100vh-3.5rem)] bg-[#f5f5f7] py-8 transition-colors duration-200 dark:bg-[#050507] sm:py-12 lg:py-16">
-      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+      <div className="duo-safe-container mx-auto max-w-5xl">
         {/* Clean Back Link */}
         {!showOnboarding && (
           <button
@@ -330,19 +345,19 @@ export function AuthPage({
           </button>
         )}
 
-        {/* Split Luxury Apple Card (Dual-Screen Hinge-Aware) */}
+        {/* Split Luxury Apple Card (Dual-Screen Hinge-Aware, Harmonized in Light & Dark Mode) */}
         <div className="duo-split-auth grid grid-cols-1 overflow-hidden rounded-[2rem] border border-[#d2d2d7]/75 bg-white shadow-xl dark:border-white/12 dark:bg-[#141416] lg:grid-cols-12">
-          {/* Brand Studio Column (Obsidian) */}
-          <div className="duo-pane-1 relative flex flex-col justify-between bg-[#0d0e12] p-7 text-white sm:p-10 lg:col-span-5">
+          {/* Brand Studio Column (Seamless Apple Light Surface in Daylight, Deep Obsidian in Dark Mode) */}
+          <div className="duo-pane-1 relative flex flex-col justify-between border-b border-[#e5e5ea] bg-[#fbfbfd] p-7 text-[#1d1d1f] transition-colors duration-200 dark:border-white/10 dark:bg-[#0d0e12] dark:text-white sm:p-10 lg:col-span-5 lg:border-b-0 lg:border-e">
             <div>
               <div className="inline-flex items-center gap-2.5">
-                <LahaLogo className="h-8 w-8 shrink-0" inverted />
+                <LahaLogo className="h-8 w-8 shrink-0" inverted={isDark} />
                 <span className="text-lg font-bold tracking-tight">
                   {isAr ? 'لها' : 'Laha'}
                 </span>
               </div>
 
-              <h1 className="mt-7 text-2xl font-bold leading-snug tracking-tight text-white sm:text-3xl">
+              <h1 className="mt-7 text-2xl font-bold leading-snug tracking-tight text-[#1d1d1f] dark:text-white sm:text-3xl">
                 {showOnboarding
                   ? isAr
                     ? 'خطوة أخيرة وتبدأ رحلتك.'
@@ -356,27 +371,27 @@ export function AuthPage({
                       : 'Create your account in seconds.'}
               </h1>
 
-              <p className="mt-3 text-sm leading-relaxed text-[#a1a1a6]">
+              <p className="mt-3 text-sm leading-relaxed text-[#515154] dark:text-[#a1a1a6]">
                 {contextHint}
               </p>
             </div>
 
-            <div className="mt-8 space-y-4 border-t border-white/12 pt-6">
+            <div className="mt-8 space-y-4 border-t border-[#e5e5ea] pt-6 dark:border-white/12">
               <div>
-                <p className="text-xs font-semibold text-[#2997ff]">
+                <p className="text-xs font-semibold text-[#0066cc] dark:text-[#2997ff]">
                   {isAr ? 'للشركات الناشئة' : 'For Startups'}
                 </p>
-                <p className="mt-1 text-xs leading-relaxed text-[#b4b4ba]">
+                <p className="mt-1 text-xs leading-relaxed text-[#515154] dark:text-[#b4b4ba]">
                   {isAr
                     ? 'انشر خدماتك، أدر الطلبات الواردة، وتواصل مع العملاء مباشرة.'
                     : 'Publish services, approve matching briefs, and chat directly.'}
                 </p>
               </div>
               <div>
-                <p className="text-xs font-semibold text-[#64d2ff]">
+                <p className="text-xs font-semibold text-[#0284c7] dark:text-[#64d2ff]">
                   {isAr ? 'للعملاء وأصحاب المشاريع' : 'For Clients'}
                 </p>
-                <p className="mt-1 text-xs leading-relaxed text-[#b4b4ba]">
+                <p className="mt-1 text-xs leading-relaxed text-[#515154] dark:text-[#b4b4ba]">
                   {isAr
                     ? 'راسل الشركات، قارن العروض، وتابع حالة طلباتك من لوحة واحدة.'
                     : 'Message startups, compare proposals, and track every request.'}
@@ -697,7 +712,10 @@ export function AuthPage({
                             type="email"
                             autoComplete="email"
                             value={email}
-                            onChange={(e) => setEmail(e.target.value)}
+                            onChange={(e) => {
+                              setEmail(e.target.value);
+                              clearInlineErrors();
+                            }}
                             placeholder="name@company.sa"
                             className="min-h-12 w-full rounded-xl border border-[#d2d2d7] bg-[#f5f5f7] py-2.5 ps-10 pe-3.5 text-sm text-[#1d1d1f] placeholder:text-[#6e6e73] focus:border-[#0071e3] focus:bg-white dark:border-[#38383a] dark:bg-[#1c1c1e] dark:text-[#f5f5f7] dark:placeholder:text-[#8e8e93] dark:focus:border-[#2997ff] dark:focus:bg-[#242426]"
                           />
@@ -730,7 +748,10 @@ export function AuthPage({
                             type={showPassword ? 'text' : 'password'}
                             autoComplete="current-password"
                             value={password}
-                            onChange={(e) => setPassword(e.target.value)}
+                            onChange={(e) => {
+                              setPassword(e.target.value);
+                              clearInlineErrors();
+                            }}
                             placeholder="••••••••"
                             className="min-h-12 w-full rounded-xl border border-[#d2d2d7] bg-[#f5f5f7] py-2.5 ps-10 pe-11 text-sm text-[#1d1d1f] placeholder:text-[#6e6e73] focus:border-[#0071e3] focus:bg-white dark:border-[#38383a] dark:bg-[#1c1c1e] dark:text-[#f5f5f7] dark:placeholder:text-[#8e8e93] dark:focus:border-[#2997ff] dark:focus:bg-[#242426]"
                           />
@@ -864,7 +885,10 @@ export function AuthPage({
                               autoComplete="name"
                               maxLength={120}
                               value={displayName}
-                              onChange={(e) => setDisplayName(e.target.value)}
+                              onChange={(e) => {
+                                setDisplayName(e.target.value);
+                                clearInlineErrors();
+                              }}
                               placeholder={isAr ? 'الاسم الكامل' : 'Your full name'}
                               className="min-h-11 w-full rounded-xl border border-[#d2d2d7] bg-[#f5f5f7] py-2.5 ps-10 pe-3.5 text-sm text-[#1d1d1f] placeholder:text-[#6e6e73] focus:border-[#0071e3] focus:bg-white dark:border-[#38383a] dark:bg-[#1c1c1e] dark:text-[#f5f5f7] dark:placeholder:text-[#8e8e93] dark:focus:border-[#2997ff] dark:focus:bg-[#242426]"
                             />
@@ -918,7 +942,10 @@ export function AuthPage({
                             type="email"
                             autoComplete="email"
                             value={email}
-                            onChange={(e) => setEmail(e.target.value)}
+                            onChange={(e) => {
+                              setEmail(e.target.value);
+                              clearInlineErrors();
+                            }}
                             placeholder="name@company.sa"
                             className="min-h-11 w-full rounded-xl border border-[#d2d2d7] bg-[#f5f5f7] py-2.5 ps-10 pe-3.5 text-sm text-[#1d1d1f] placeholder:text-[#6e6e73] focus:border-[#0071e3] focus:bg-white dark:border-[#38383a] dark:bg-[#1c1c1e] dark:text-[#f5f5f7] dark:placeholder:text-[#8e8e93] dark:focus:border-[#2997ff] dark:focus:bg-[#242426]"
                           />
@@ -926,12 +953,31 @@ export function AuthPage({
                       </div>
 
                       <div>
-                        <label
-                          htmlFor="auth-signup-password"
-                          className="block text-xs font-semibold text-[#1d1d1f] dark:text-[#f5f5f7]"
-                        >
-                          {isAr ? 'كلمة المرور' : 'Password'}
-                        </label>
+                        <div className="flex items-center justify-between gap-2">
+                          <label
+                            htmlFor="auth-signup-password"
+                            className="block text-xs font-semibold text-[#1d1d1f] dark:text-[#f5f5f7]"
+                          >
+                            {isAr ? 'كلمة المرور' : 'Password'}
+                          </label>
+                          {password.length > 0 && (
+                            <span
+                              className={`text-[11px] font-medium tabular-nums ${
+                                password.length >= 6
+                                  ? 'text-emerald-700 dark:text-emerald-400'
+                                  : 'text-[#6e6e73] dark:text-[#8e8e93]'
+                              }`}
+                            >
+                              {password.length >= 6
+                                ? isAr
+                                  ? 'كلمة مرور صالحة'
+                                  : 'Valid length'
+                                : isAr
+                                  ? `${password.length}/6 أحرف على الأقل`
+                                  : `${password.length}/6 characters min`}
+                            </span>
+                          )}
+                        </div>
                         <div className="relative mt-1.5">
                           <Lock
                             className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6e6e73] dark:text-[#8e8e93]"
@@ -942,7 +988,10 @@ export function AuthPage({
                             type={showPassword ? 'text' : 'password'}
                             autoComplete="new-password"
                             value={password}
-                            onChange={(e) => setPassword(e.target.value)}
+                            onChange={(e) => {
+                              setPassword(e.target.value);
+                              clearInlineErrors();
+                            }}
                             placeholder={
                               isAr ? '6 أحرف على الأقل' : 'At least 6 characters'
                             }
