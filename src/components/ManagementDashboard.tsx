@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertCircle,
   ArrowLeft,
@@ -477,23 +478,32 @@ export function ManagementDashboard({
                   setActiveTab(tab.key);
                   setNotice(null);
                 }}
-                className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                className={`relative inline-flex min-h-10 items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                   active
-                    ? 'bg-white text-[#1d1d1f] shadow-xs dark:bg-[#2c2c2e] dark:text-[#f5f5f7]'
+                    ? 'text-[#1d1d1f] dark:text-[#f5f5f7]'
                     : 'text-[#515154] hover:text-[#1d1d1f] dark:text-[#a1a1a6] dark:hover:text-[#f5f5f7]'
                 }`}
               >
-                {tab.key === 'services' && <Building2 className="h-3.5 w-3.5" />}
-                {tab.key === 'messages' && <MessageSquare className="h-3.5 w-3.5" />}
-                {tab.key === 'incoming' && <Inbox className="h-3.5 w-3.5" />}
-                {tab.key === 'sent' && <Send className="h-3.5 w-3.5" />}
-                {tab.key === 'account' && <Settings className="h-3.5 w-3.5" />}
-                <span>{tab.label}</span>
-                {typeof tab.count === 'number' && (
-                  <span className="tabular-nums text-[#515154] dark:text-[#a1a1a6]">
-                    ({tab.count})
-                  </span>
+                {active && (
+                  <motion.span
+                    layoutId="dashboard-tab-pill"
+                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                    className="absolute inset-0 rounded-xl bg-white shadow-xs dark:bg-[#2c2c2e]"
+                  />
                 )}
+                <span className="relative z-10 inline-flex items-center gap-2">
+                  {tab.key === 'services' && <Building2 className="h-3.5 w-3.5" />}
+                  {tab.key === 'messages' && <MessageSquare className="h-3.5 w-3.5" />}
+                  {tab.key === 'incoming' && <Inbox className="h-3.5 w-3.5" />}
+                  {tab.key === 'sent' && <Send className="h-3.5 w-3.5" />}
+                  {tab.key === 'account' && <Settings className="h-3.5 w-3.5" />}
+                  <span>{tab.label}</span>
+                  {typeof tab.count === 'number' && (
+                    <span className="tabular-nums text-[#515154] dark:text-[#a1a1a6]">
+                      ({tab.count})
+                    </span>
+                  )}
+                </span>
               </button>
             );
           })}
@@ -517,6 +527,14 @@ export function ManagementDashboard({
           </div>
         )}
 
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={activeTab}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+          >
         {/* TAB 1: MY PUBLISHED SERVICES (FULL CRUD) */}
         {activeTab === 'services' && (
           <div className="mt-6">
@@ -1315,6 +1333,8 @@ export function ManagementDashboard({
             </button>
           </form>
         )}
+          </motion.div>
+        </AnimatePresence>
       </div>
     </section>
   );

@@ -148,7 +148,7 @@ export function AppleCompareSection({
               <button
                 type="button"
                 onClick={onToggleThirdSlot}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#d2d2d7] bg-[#f5f5f7] px-4 py-1.5 text-xs font-semibold text-[#1d1d1f] transition-colors hover:border-[#1d1d1f] hover:bg-white dark:border-[#38383a] dark:bg-[#1c1c1e] dark:text-[#f5f5f7] dark:hover:border-[#a1a1a6] dark:hover:bg-[#2c2c2e] whitespace-nowrap cursor-pointer"
+                className="apple-btn-secondary min-h-10 px-4 py-1.5 text-xs"
               >
                 {isThreeColumns ? (
                   <>
@@ -167,7 +167,7 @@ export function AppleCompareSection({
             <button
               type="button"
               onClick={onSwapColumns}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#d2d2d7] bg-[#f5f5f7] px-4 py-1.5 text-xs font-semibold text-[#1d1d1f] transition-colors hover:border-[#1d1d1f] hover:bg-white dark:border-[#38383a] dark:bg-[#1c1c1e] dark:text-[#f5f5f7] dark:hover:border-[#a1a1a6] dark:hover:bg-[#2c2c2e] whitespace-nowrap cursor-pointer"
+              className="apple-btn-secondary min-h-10 px-4 py-1.5 text-xs"
             >
               <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{t.swapColumns}</span>
@@ -177,11 +177,9 @@ export function AppleCompareSection({
               type="button"
               onClick={() => setDifferencesOnly((prev) => !prev)}
               aria-pressed={differencesOnly}
-              className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-4 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                differencesOnly
-                  ? 'border-[#1d1d1f] bg-[#1d1d1f] text-white dark:border-[#f5f5f7] dark:bg-[#f5f5f7] dark:text-black'
-                  : 'border-[#d2d2d7] bg-[#f5f5f7] text-[#1d1d1f] hover:border-[#1d1d1f] hover:bg-white dark:border-[#38383a] dark:bg-[#1c1c1e] dark:text-[#f5f5f7] dark:hover:border-[#a1a1a6] dark:hover:bg-[#2c2c2e]'
-              }`}
+              className={`${
+                differencesOnly ? 'apple-btn-dark' : 'apple-btn-secondary'
+              } min-h-10 px-4 py-1.5 text-xs`}
             >
               <span>{t.differencesOnly}</span>
             </button>
@@ -255,14 +253,14 @@ export function AppleCompareSection({
                     <button
                       type="button"
                       onClick={() => onRequestStartup(item)}
-                      className="min-h-10 rounded-full bg-[#0071e3] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0062c4] whitespace-nowrap cursor-pointer sm:px-5 sm:text-sm"
+                      className="apple-btn-primary min-h-10 px-4 py-2 text-xs sm:px-5 sm:text-sm"
                     >
                       {t.requestCta}
                     </button>
                     <button
                       type="button"
                       onClick={() => onMessageStartup(item)}
-                      className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-[#d2d2d7] bg-[#f5f5f7] px-4 py-2 text-xs font-semibold text-[#1d1d1f] transition-colors hover:border-[#1d1d1f] dark:border-[#38383a] dark:bg-[#1c1c1e] dark:text-[#f5f5f7] dark:hover:border-[#a1a1a6] whitespace-nowrap cursor-pointer"
+                      className="apple-btn-secondary min-h-10 px-4 py-2 text-xs"
                     >
                       <MessageSquare className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       <span>{isAr ? 'مراسلة' : 'Message'}</span>

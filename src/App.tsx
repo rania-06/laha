@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { AlertCircle, Compass, RefreshCw } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { AlertCircle, RefreshCw } from 'lucide-react';
 import { AppleCompareSection } from './components/AppleCompareSection';
-import { AuthOnboardingModal } from './components/AuthOnboardingModal';
+import { AuthPage, type AuthIntentReason } from './components/AuthPage';
+import { CinematicIntroOverlay } from './components/CinematicIntroOverlay';
 import { Header } from './components/Header';
 import {
   HeroSearchSection,
@@ -79,12 +81,21 @@ const DEMO_FALLBACK_STARTUPS: StartupService[] = INITIAL_STARTUPS.map((s) => ({
 }));
 
 export default function App() {
-  const { user, profile, isAdmin, authLoading } = useAuth();
+  const { user, profile, isAdmin, authLoading, needsOnboarding } = useAuth();
 
   const [lang, setLang] = useState<Language>('ar');
-  const [activeView, setActiveView] = useState<'marketplace' | 'dashboard'>(
-    'marketplace'
-  );
+  const [introOpen, setIntroOpen] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  });
+  const [uiRevealed, setUiRevealed] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  });
+  const [activeView, setActiveView] = useState<
+    'marketplace' | 'dashboard' | 'auth'
+  >('marketplace');
+  const [authReason, setAuthReason] = useState<AuthIntentReason>('general');
 
   // Live Firestore state
   const [firestoreStartups, setFirestoreStartups] = useState<StartupService[] | null>(
@@ -124,10 +135,6 @@ export default function App() {
   const [pendingChatStartupId, setPendingChatStartupId] = useState<string | null>(
     null
   );
-  const [authModal, setAuthModal] = useState<{
-    open: boolean;
-    reason: 'startup' | 'client' | 'dashboard' | 'message' | 'general';
-  }>({ open: false, reason: 'general' });
   const [editorModal, setEditorModal] = useState<{
     open: boolean;
     startup: StartupService | null;
@@ -160,10 +167,10 @@ export default function App() {
   }, [lang]);
 
   const hasOpenOverlay =
+    introOpen ||
     advisorOpen ||
     chatModal.open ||
     Boolean(detailStartup) ||
-    authModal.open ||
     editorModal.open;
 
   // Lock background page scroll while any modal or drawer is active
@@ -268,11 +275,19 @@ export default function App() {
     }
   }, [authLoading, user, activeView, chatModal.open]);
 
-  // Complete pending auth modal intent once user finishes signing in & onboarding
+  // Auto-route newly signed-in users without a Firestore profile into seamless onboarding
   useEffect(() => {
-    if (authModal.open && user && profile) {
-      const targetReason = authModal.reason;
-      setAuthModal({ open: false, reason: 'general' });
+    if (!authLoading && needsOnboarding && activeView !== 'auth') {
+      setActiveView('auth');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [authLoading, needsOnboarding, activeView]);
+
+  // Complete pending auth intent once user finishes signing in & onboarding on the Auth page
+  useEffect(() => {
+    if (activeView === 'auth' && user && profile) {
+      const targetReason = authReason;
+      setAuthReason('general');
       if (targetReason === 'dashboard') {
         setActiveView('dashboard');
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -280,12 +295,24 @@ export default function App() {
         const target =
           startups.find((s) => s.id === pendingChatStartupId) ?? null;
         setPendingChatStartupId(null);
+        setActiveView('marketplace');
         if (target) {
-          setChatModal({ open: true, startup: target, conversation: null });
+          window.setTimeout(() => {
+            setChatModal({ open: true, startup: target, conversation: null });
+          }, 260);
         }
+      } else if (targetReason === 'startup' || targetReason === 'client') {
+        setActiveView('marketplace');
+        window.setTimeout(() => {
+          const el = document.getElementById('workspace');
+          el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 340);
+      } else {
+        setActiveView('marketplace');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     }
-  }, [authModal.open, authModal.reason, user, profile, pendingChatStartupId, startups]);
+  }, [activeView, authReason, user, profile, pendingChatStartupId, startups]);
 
   // Keep compareIds valid whenever startups list changes (e.g. deletion)
   useEffect(() => {
@@ -407,10 +434,10 @@ export default function App() {
     }
   };
 
-  const handleOpenAuth = (
-    reason: 'startup' | 'client' | 'dashboard' | 'message' | 'general' = 'general'
-  ) => {
-    setAuthModal({ open: true, reason });
+  const handleOpenAuth = (reason: AuthIntentReason = 'general') => {
+    setAuthReason(reason);
+    setActiveView('auth');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleMessageStartup = (startup: StartupService) => {
@@ -575,11 +602,6 @@ export default function App() {
   const handleSearchSubmit = (e: FormEvent) => {
     e.preventDefault();
     executeSearch(searchInput);
-  };
-
-  const handleQuickSearch = (term: string) => {
-    setSearchInput(term);
-    executeSearch(term);
   };
 
   const handleResetFilters = () => {
@@ -798,6 +820,17 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-white text-[#1d1d1f] transition-colors duration-200 dark:bg-black dark:text-[#f5f5f7]">
+      {introOpen && (
+        <CinematicIntroOverlay
+          lang={lang}
+          onRevealStart={() => setUiRevealed(true)}
+          onComplete={() => {
+            setUiRevealed(true);
+            setIntroOpen(false);
+          }}
+        />
+      )}
+
       <Header
         lang={lang}
         activeView={activeView}
@@ -831,31 +864,68 @@ export default function App() {
         </div>
       )}
 
-      <main>
-        {activeView === 'dashboard' && user ? (
-          <ManagementDashboard
-            lang={lang}
-            startups={startups}
-            requests={requests}
-            conversations={conversations}
-            loadingData={startupsLoading || requestsLoading}
-            onBackToMarketplace={() => setActiveView('marketplace')}
-            onViewStartup={setDetailStartup}
-            onOpenCreateStartup={() =>
-              setEditorModal({ open: true, startup: null })
-            }
-            onOpenEditStartup={(startup) =>
-              setEditorModal({ open: true, startup })
-            }
-            onDeleteStartup={handleDeleteStartup}
-            onDecideRequest={handleUpdateDecision}
-            onEditClientRequest={handleEditClientRequest}
-            onDeleteClientRequest={handleDeleteClientRequest}
-            onCompareStartup={handleCompareNewStartup}
-            onOpenConversation={handleOpenConversation}
-          />
-        ) : (
-          <>
+      <main className="relative">
+        <AnimatePresence mode="wait" initial={false}>
+          {activeView === 'auth' ? (
+            <motion.div
+              key="view-auth"
+              initial={{ opacity: 0, y: 14, scale: 0.994 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -10, scale: 0.996 }}
+              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <AuthPage
+                lang={lang}
+                reason={authReason}
+                onBack={() => {
+                  setPendingChatStartupId(null);
+                  setAuthReason('general');
+                  setActiveView('marketplace');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              />
+            </motion.div>
+          ) : activeView === 'dashboard' && user ? (
+            <motion.div
+              key="view-dashboard"
+              initial={{ opacity: 0, y: 14, scale: 0.994 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -10, scale: 0.996 }}
+              transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <ManagementDashboard
+                lang={lang}
+                startups={startups}
+                requests={requests}
+                conversations={conversations}
+                loadingData={startupsLoading || requestsLoading}
+                onBackToMarketplace={() => {
+                  setActiveView('marketplace');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                onViewStartup={setDetailStartup}
+                onOpenCreateStartup={() =>
+                  setEditorModal({ open: true, startup: null })
+                }
+                onOpenEditStartup={(startup) =>
+                  setEditorModal({ open: true, startup })
+                }
+                onDeleteStartup={handleDeleteStartup}
+                onDecideRequest={handleUpdateDecision}
+                onEditClientRequest={handleEditClientRequest}
+                onDeleteClientRequest={handleDeleteClientRequest}
+                onCompareStartup={handleCompareNewStartup}
+                onOpenConversation={handleOpenConversation}
+              />
+            </motion.div>
+          ) : (
+            <motion.div
+              key="view-marketplace"
+              initial={{ opacity: 0, y: 14, scale: 0.994 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -10, scale: 0.996 }}
+              transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+            >
             <HeroSearchSection
               lang={lang}
               searchInput={searchInput}
@@ -883,7 +953,6 @@ export default function App() {
               onRequestStartup={handleRequestStartup}
               onMessageStartup={handleMessageStartup}
               onOpenAdvisor={() => setAdvisorOpen(true)}
-              onQuickSearch={handleQuickSearch}
               onClearSearch={handleResetFilters}
               activeQuery={activeQuery}
               feedback={searchFeedback}
@@ -892,6 +961,8 @@ export default function App() {
               regionsCount={REGIONS.length}
               requestsCount={requests.length}
               acceptedClientsCount={acceptedClientsCount}
+              uiRevealed={uiRevealed}
+              stageActive={!introOpen}
             />
 
             <StartupDirectory
@@ -982,12 +1053,13 @@ export default function App() {
               onRequireAuth={handleOpenAuth}
               onOpenDashboard={() => handleNavigateView('dashboard')}
             />
-          </>
-        )}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </main>
 
       <footer className="border-t border-[#d2d2d7]/80 bg-[#f5f5f7] dark:border-[#2c2c2e] dark:bg-[#111113]">
-        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 pt-8 pb-20 text-sm text-[#515154] sm:flex-row sm:items-center sm:px-6 sm:py-8 lg:px-8 dark:text-[#a1a1a6]">
+        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 py-8 text-sm text-[#515154] sm:flex-row sm:items-center sm:px-6 lg:px-8 dark:text-[#a1a1a6]">
           <div className="flex flex-wrap items-center gap-2.5">
             <LahaLogo className="h-6 w-6 shrink-0" />
             <span className="text-base font-bold text-[#1d1d1f] dark:text-[#f5f5f7]">
@@ -1004,19 +1076,6 @@ export default function App() {
           </p>
         </div>
       </footer>
-
-      {/* Compact Apple-style Floating Smart Advisor Trigger */}
-      {!hasOpenOverlay && (
-        <button
-          type="button"
-          onClick={() => setAdvisorOpen(true)}
-          aria-label={lang === 'ar' ? 'فتح مستشارك الذكي' : 'Open Smart Advisor'}
-          className="fixed bottom-4 end-4 z-30 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#1d1d1f] px-4 py-2.5 text-xs font-semibold text-white shadow-xl transition-transform duration-150 hover:scale-[1.02] hover:bg-black dark:bg-[#f5f5f7] dark:text-[#1d1d1f] dark:hover:bg-white sm:bottom-5 sm:end-5 sm:min-h-12 sm:px-5 sm:py-3 sm:text-sm cursor-pointer"
-        >
-          <Compass className="h-4 w-4 text-[#2997ff] dark:text-[#0071e3]" aria-hidden="true" />
-          <span>{lang === 'ar' ? 'مستشارك الذكي' : 'Smart Advisor'}</span>
-        </button>
-      )}
 
       <SmartAdvisorDrawer
         lang={lang}
@@ -1055,16 +1114,6 @@ export default function App() {
         onToggleCompare={handleToggleCompare}
         onRequestStartup={(startup) => handleRequestStartup(startup, false)}
         onMessageStartup={handleMessageStartup}
-      />
-
-      <AuthOnboardingModal
-        lang={lang}
-        isOpen={authModal.open}
-        reason={authModal.reason}
-        onClose={() => {
-          setAuthModal({ open: false, reason: 'general' });
-          setPendingChatStartupId(null);
-        }}
       />
 
       <StartupEditorModal

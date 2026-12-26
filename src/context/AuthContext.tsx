@@ -7,9 +7,13 @@ import {
   type ReactNode,
 } from 'react';
 import {
+  createUserWithEmailAndPassword,
   onAuthStateChanged,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
+  updateProfile,
   type User,
 } from 'firebase/auth';
 import type { AccountType, RegionId, UserProfile } from '../data/startups';
@@ -22,6 +26,50 @@ import {
 
 const BOOTSTRAP_ADMIN_EMAIL = 'r.alqefari@gmail.com';
 
+export type AuthErrorCode =
+  | 'popup-blocked'
+  | 'invalid-credential'
+  | 'email-already-in-use'
+  | 'weak-password'
+  | 'invalid-email'
+  | 'too-many-requests'
+  | 'operation-not-allowed'
+  | 'sign-in-failed';
+
+function mapFirebaseAuthError(err: unknown): AuthErrorCode {
+  const code = (err as { code?: string })?.code ?? '';
+  switch (code) {
+    case 'auth/popup-blocked':
+      return 'popup-blocked';
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':
+      return 'invalid-credential';
+    case 'auth/email-already-in-use':
+      return 'email-already-in-use';
+    case 'auth/weak-password':
+      return 'weak-password';
+    case 'auth/invalid-email':
+      return 'invalid-email';
+    case 'auth/too-many-requests':
+      return 'too-many-requests';
+    case 'auth/operation-not-allowed':
+      return 'operation-not-allowed';
+    default:
+      return 'sign-in-failed';
+  }
+}
+
+interface RegisterEmailInput {
+  email: string;
+  password: string;
+  displayName: string;
+  accountType: AccountType;
+  organizationName: string;
+  regionId: RegionId;
+  contactInfo: string;
+}
+
 interface AuthContextValue {
   user: User | null;
   profile: UserProfile | null;
@@ -29,8 +77,11 @@ interface AuthContextValue {
   profileLoading: boolean;
   isAdmin: boolean;
   needsOnboarding: boolean;
-  authError: string | null;
+  authError: AuthErrorCode | null;
   signInWithGoogle: () => Promise<boolean>;
+  signInWithEmail: (email: string, password: string) => Promise<boolean>;
+  registerWithEmail: (input: RegisterEmailInput) => Promise<boolean>;
+  resetPasswordEmail: (email: string) => Promise<boolean>;
   signOutUser: () => Promise<void>;
   saveUserProfile: (input: {
     displayName: string;
@@ -49,7 +100,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [profileLoading, setProfileLoading] = useState(false);
-  const [authError, setAuthError] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<AuthErrorCode | null>(null);
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (firebaseUser) => {
@@ -84,17 +135,79 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return true;
     } catch (err: unknown) {
       const code = (err as { code?: string })?.code ?? '';
-      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+      if (
+        code === 'auth/popup-closed-by-user' ||
+        code === 'auth/cancelled-popup-request'
+      ) {
         return false;
       }
-      if (code === 'auth/popup-blocked') {
-        setAuthError('popup-blocked');
-      } else {
-        setAuthError('sign-in-failed');
-      }
+      setAuthError(mapFirebaseAuthError(err));
       return false;
     }
   }, []);
+
+  const signInWithEmail = useCallback(
+    async (email: string, password: string): Promise<boolean> => {
+      setAuthError(null);
+      try {
+        await signInWithEmailAndPassword(auth, email.trim(), password);
+        return true;
+      } catch (err: unknown) {
+        setAuthError(mapFirebaseAuthError(err));
+        return false;
+      }
+    },
+    []
+  );
+
+  const registerWithEmail = useCallback(
+    async (input: RegisterEmailInput): Promise<boolean> => {
+      setAuthError(null);
+      try {
+        const cred = await createUserWithEmailAndPassword(
+          auth,
+          input.email.trim(),
+          input.password
+        );
+        const cleanName = input.displayName.trim() || 'User';
+        try {
+          await updateProfile(cred.user, { displayName: cleanName });
+        } catch {
+          // Non-blocking: Firestore profile stores authoritative displayName
+        }
+        const created = await createUserProfile({
+          uid: cred.user.uid,
+          displayName: cleanName,
+          email: cred.user.email || input.email.trim(),
+          photoURL: cred.user.photoURL || '',
+          accountType: input.accountType,
+          organizationName: input.organizationName.trim(),
+          regionId: input.regionId,
+          contactInfo: input.contactInfo.trim(),
+        });
+        setProfile(created);
+        return true;
+      } catch (err: unknown) {
+        setAuthError(mapFirebaseAuthError(err));
+        return false;
+      }
+    },
+    []
+  );
+
+  const resetPasswordEmail = useCallback(
+    async (email: string): Promise<boolean> => {
+      setAuthError(null);
+      try {
+        await sendPasswordResetEmail(auth, email.trim());
+        return true;
+      } catch (err: unknown) {
+        setAuthError(mapFirebaseAuthError(err));
+        return false;
+      }
+    },
+    []
+  );
 
   const signOutUser = useCallback(async () => {
     setAuthError(null);
@@ -165,6 +278,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         needsOnboarding,
         authError,
         signInWithGoogle,
+        signInWithEmail,
+        registerWithEmail,
+        resetPasswordEmail,
         signOutUser,
         saveUserProfile,
         clearAuthError: () => setAuthError(null),

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type MouseEvent } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   Compass,
   Globe,
@@ -16,7 +17,7 @@ import { LahaLogo } from './LahaLogo';
 
 interface HeaderProps {
   lang: Language;
-  activeView: 'marketplace' | 'dashboard';
+  activeView: 'marketplace' | 'dashboard' | 'auth';
   onNavigateView: (view: 'marketplace' | 'dashboard') => void;
   onToggleLanguage: () => void;
   onFocusSearch: () => void;
@@ -36,6 +37,7 @@ export function Header({
   onOpenAdvisor,
 }: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState<string>('#directory');
   const { user, profile, authLoading } = useAuth();
   const { isDark, toggleTheme } = useTheme();
   const t = UI_COPY[lang];
@@ -43,6 +45,31 @@ export function Header({
 
   useEffect(() => {
     setMobileMenuOpen(false);
+  }, [activeView]);
+
+  // Observe visible marketplace sections for the sliding Apple navigation indicator
+  useEffect(() => {
+    if (activeView !== 'marketplace') return;
+    const sectionIds = ['directory', 'compare', 'how-it-works', 'workspace'];
+    const elements = sectionIds
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => Boolean(el));
+    if (elements.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+        if (visible[0]?.target.id) {
+          setActiveSection(`#${visible[0].target.id}`);
+        }
+      },
+      { rootMargin: '-22% 0px -55% 0px', threshold: [0.05, 0.25, 0.5] }
+    );
+
+    elements.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
   }, [activeView]);
 
   useEffect(() => {
@@ -68,14 +95,22 @@ export function Header({
     { href: '#workspace', label: t.nav.workspace },
   ];
 
-  const handleNavLinkClick = (href: string) => {
+  const handleNavLinkClick = (
+    e: MouseEvent<HTMLAnchorElement>,
+    href: string
+  ) => {
+    e.preventDefault();
     setMobileMenuOpen(false);
+    setActiveSection(href);
     if (activeView !== 'marketplace') {
       onNavigateView('marketplace');
       window.setTimeout(() => {
         const el = document.querySelector(href);
         el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 60);
+      }, 360);
+    } else {
+      const el = document.querySelector(href);
+      el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   };
 
@@ -92,7 +127,11 @@ export function Header({
   const handleAccountAction = () => {
     setMobileMenuOpen(false);
     if (!user) {
-      onOpenAuth('dashboard');
+      if (activeView === 'auth') {
+        onNavigateView('marketplace');
+      } else {
+        onOpenAuth('dashboard');
+      }
     } else if (activeView === 'dashboard') {
       onNavigateView('marketplace');
     } else {
@@ -109,13 +148,21 @@ export function Header({
       : isAr
         ? 'لوحتي'
         : 'Dashboard'
-    : isAr
-      ? 'تسجيل الدخول'
-      : 'Sign In';
+    : activeView === 'auth'
+      ? isAr
+        ? 'السوق'
+        : 'Marketplace'
+      : isAr
+        ? 'تسجيل الدخول'
+        : 'Sign In';
+
+  const isSecondaryAccountState =
+    (Boolean(user) && activeView === 'dashboard') ||
+    (!user && activeView === 'auth');
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#d2d2d7]/75 bg-white/85 backdrop-blur-xl transition-colors duration-200 dark:border-white/12 dark:bg-black/85">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-3.5 sm:gap-4 sm:px-6 lg:gap-6 lg:px-8">
+      <div className="duo-safe-container mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 sm:gap-4 lg:gap-6">
         {/* Zone 1: Single-line Apple-Minimal Brand Wordmark */}
         <a
           href="#top"
@@ -136,16 +183,31 @@ export function Header({
           aria-label={isAr ? 'التنقل الرئيسي' : 'Primary navigation'}
           className="hidden lg:flex items-center gap-5 xl:gap-7 text-xs font-medium text-[#1d1d1f]/80 dark:text-[#f5f5f7]/80"
         >
-          {navItems.map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
-              onClick={() => handleNavLinkClick(item.href)}
-              className="py-1.5 transition-colors duration-150 hover:text-[#0071e3] dark:hover:text-[#2997ff] whitespace-nowrap shrink-0"
-            >
-              {item.label}
-            </a>
-          ))}
+          {navItems.map((item) => {
+            const isCurrent =
+              activeView === 'marketplace' && activeSection === item.href;
+            return (
+              <a
+                key={item.href}
+                href={item.href}
+                onClick={(e) => handleNavLinkClick(e, item.href)}
+                className={`relative py-1.5 transition-colors duration-150 whitespace-nowrap shrink-0 ${
+                  isCurrent
+                    ? 'font-semibold text-[#0071e3] dark:text-[#2997ff]'
+                    : 'hover:text-[#0071e3] dark:hover:text-[#2997ff]'
+                }`}
+              >
+                {item.label}
+                {isCurrent && (
+                  <motion.span
+                    layoutId="header-active-nav"
+                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                    className="absolute inset-x-0 -bottom-0.5 h-[2px] rounded-full bg-[#0071e3] dark:bg-[#2997ff]"
+                  />
+                )}
+              </a>
+            );
+          })}
           <button
             type="button"
             onClick={onOpenAdvisor}
@@ -156,7 +218,7 @@ export function Header({
           </button>
         </nav>
 
-        {/* Zone 3: Theme Toggle + Language Switch + Primary Account CTA + Mobile/Tablet Menu */}
+        {/* Zone 3: Clean Utility Controls (Theme + Language + Account CTA + Mobile Menu) */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             type="button"
@@ -179,7 +241,7 @@ export function Header({
                   ? 'الوضع الداكن'
                   : 'Dark mode'
             }
-            className="flex h-10 w-10 sm:h-9 sm:w-9 items-center justify-center rounded-full border border-[#d2d2d7] bg-[#f5f5f7] text-[#1d1d1f] transition-colors duration-150 hover:border-[#1d1d1f] hover:bg-white dark:border-[#38383a] dark:bg-[#1c1c1e] dark:text-[#f5f5f7] dark:hover:border-[#a1a1a6] dark:hover:bg-[#2c2c2e] cursor-pointer"
+            className="apple-icon-btn sm:h-9 sm:w-9"
           >
             {isDark ? (
               <Sun className="h-4 w-4 text-amber-400" aria-hidden="true" />
@@ -192,7 +254,7 @@ export function Header({
             type="button"
             onClick={onToggleLanguage}
             aria-label={t.nav.switchLangAria}
-            className="inline-flex min-h-10 sm:min-h-9 items-center gap-1.5 rounded-full border border-[#d2d2d7] bg-[#f5f5f7] px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-[#1d1d1f] transition-colors duration-150 hover:border-[#1d1d1f] hover:bg-white dark:border-[#38383a] dark:bg-[#1c1c1e] dark:text-[#f5f5f7] dark:hover:border-[#a1a1a6] dark:hover:bg-[#2c2c2e] whitespace-nowrap shrink-0 cursor-pointer"
+            className="apple-btn-secondary min-h-10 sm:min-h-9 px-2.5 sm:px-3 py-1.5 text-xs"
           >
             <Globe
               className="h-3.5 w-3.5 text-[#0071e3] dark:text-[#2997ff]"
@@ -205,11 +267,9 @@ export function Header({
             type="button"
             disabled={authLoading}
             onClick={handleAccountAction}
-            className={`inline-flex min-h-10 sm:min-h-9 items-center gap-1.5 rounded-full px-3 sm:px-4 py-1.5 text-xs font-semibold transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60 ${
-              user && activeView === 'dashboard'
-                ? 'border border-[#1d1d1f] bg-[#1d1d1f] text-white hover:bg-[#323236] dark:border-[#f5f5f7] dark:bg-[#f5f5f7] dark:text-black dark:hover:bg-white'
-                : 'bg-[#0071e3] text-white hover:bg-[#0062c4]'
-            }`}
+            className={`${
+              isSecondaryAccountState ? 'apple-btn-dark' : 'apple-btn-primary'
+            } min-h-10 sm:min-h-9 px-3.5 sm:px-4 py-1.5 text-xs`}
           >
             {user ? (
               <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />
@@ -224,7 +284,7 @@ export function Header({
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-expanded={mobileMenuOpen}
             aria-label={mobileMenuOpen ? t.nav.closeMenu : t.nav.openMenu}
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-[#d2d2d7] text-[#1d1d1f] transition-colors hover:bg-[#f5f5f7] dark:border-[#38383a] dark:text-[#f5f5f7] dark:hover:bg-[#1c1c1e] lg:hidden cursor-pointer"
+            className="apple-icon-btn lg:hidden"
           >
             {mobileMenuOpen ? (
               <X className="h-4 w-4" />
@@ -236,57 +296,63 @@ export function Header({
       </div>
 
       {/* Mobile & Tablet Navigation Drawer (< 1024px) */}
-      {mobileMenuOpen && (
-        <nav
-          aria-label={isAr ? 'قائمة التنقل' : 'Navigation menu'}
-          className="border-t border-[#d2d2d7]/80 bg-white/95 px-4 py-3 backdrop-blur-xl dark:border-[#2c2c2e] dark:bg-[#111113]/95 lg:hidden"
-        >
-          <div className="mx-auto flex max-w-6xl flex-col gap-1 sm:px-2">
-            {user && (
-              <div className="mb-1 border-b border-[#f5f5f7] px-3 pb-2.5 text-xs font-medium text-[#515154] dark:border-[#2c2c2e] dark:text-[#a1a1a6]">
-                {profile?.displayName || user.displayName || user.email}
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <motion.nav
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            aria-label={isAr ? 'قائمة التنقل' : 'Navigation menu'}
+            className="border-t border-[#d2d2d7]/80 bg-white/95 px-4 py-3 backdrop-blur-xl dark:border-[#2c2c2e] dark:bg-[#111113]/95 lg:hidden"
+          >
+            <div className="mx-auto flex max-w-6xl flex-col gap-1 sm:px-2">
+              {user && (
+                <div className="mb-1 border-b border-[#f5f5f7] px-3 pb-2.5 text-xs font-medium text-[#515154] dark:border-[#2c2c2e] dark:text-[#a1a1a6]">
+                  {profile?.displayName || user.displayName || user.email}
+                </div>
+              )}
+              <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+                {navItems.map((item) => (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    onClick={(e) => handleNavLinkClick(e, item.href)}
+                    className="flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-[#1d1d1f] transition-colors hover:bg-[#f5f5f7] dark:text-[#f5f5f7] dark:hover:bg-[#1c1c1e]"
+                  >
+                    {item.label}
+                  </a>
+                ))}
               </div>
-            )}
-            <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-              {navItems.map((item) => (
-                <a
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => handleNavLinkClick(item.href)}
-                  className="flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-[#1d1d1f] transition-colors hover:bg-[#f5f5f7] dark:text-[#f5f5f7] dark:hover:bg-[#1c1c1e]"
+              <div className="mt-1 grid grid-cols-1 gap-1.5 border-t border-[#f5f5f7] pt-2 dark:border-[#2c2c2e] sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onOpenAdvisor();
+                  }}
+                  className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-start text-sm font-semibold text-[#0066cc] transition-colors hover:bg-[#f5f5f7] dark:text-[#2997ff] dark:hover:bg-[#1c1c1e] cursor-pointer"
                 >
-                  {item.label}
-                </a>
-              ))}
+                  <Compass className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{isAr ? 'مستشارك الذكي' : 'Smart Advisor'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleAccountAction}
+                  className="flex min-h-11 items-center gap-2 rounded-xl bg-[#f5f5f7] px-3 text-start text-sm font-semibold text-[#1d1d1f] transition-colors hover:bg-[#e8e8ed] dark:bg-[#1c1c1e] dark:text-[#f5f5f7] dark:hover:bg-[#2c2c2e] cursor-pointer"
+                >
+                  {user ? (
+                    <LayoutDashboard className="h-4 w-4 shrink-0 text-[#0071e3] dark:text-[#2997ff]" aria-hidden="true" />
+                  ) : (
+                    <LogIn className="h-4 w-4 shrink-0 text-[#0071e3] dark:text-[#2997ff]" aria-hidden="true" />
+                  )}
+                  <span>{accountLabel}</span>
+                </button>
+              </div>
             </div>
-            <div className="mt-1 grid grid-cols-1 gap-1.5 border-t border-[#f5f5f7] pt-2 dark:border-[#2c2c2e] sm:grid-cols-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  onOpenAdvisor();
-                }}
-                className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-start text-sm font-semibold text-[#0066cc] transition-colors hover:bg-[#f5f5f7] dark:text-[#2997ff] dark:hover:bg-[#1c1c1e] cursor-pointer"
-              >
-                <Compass className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{isAr ? 'مستشارك الذكي' : 'Smart Advisor'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleAccountAction}
-                className="flex min-h-11 items-center gap-2 rounded-xl bg-[#f5f5f7] px-3 text-start text-sm font-semibold text-[#1d1d1f] transition-colors hover:bg-[#e8e8ed] dark:bg-[#1c1c1e] dark:text-[#f5f5f7] dark:hover:bg-[#2c2c2e] cursor-pointer"
-              >
-                {user ? (
-                  <LayoutDashboard className="h-4 w-4 shrink-0 text-[#0071e3] dark:text-[#2997ff]" aria-hidden="true" />
-                ) : (
-                  <LogIn className="h-4 w-4 shrink-0 text-[#0071e3] dark:text-[#2997ff]" aria-hidden="true" />
-                )}
-                <span>{accountLabel}</span>
-              </button>
-            </div>
-          </div>
-        </nav>
-      )}
+          </motion.nav>
+        )}
+      </AnimatePresence>
     </header>
   );
 }

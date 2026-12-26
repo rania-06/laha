@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertCircle,
   Check,
@@ -415,46 +416,54 @@ export function MatchingWorkspace({
               {t.subtitle}
             </p>
 
-            {/* Apple-Style Segmented Mode Switch */}
+            {/* Apple-Style Segmented Mode Switch with Spring Pill */}
             <div
               role="tablist"
               aria-label={t.title}
               className="mt-6 grid grid-cols-2 gap-1 rounded-xl bg-[#f5f5f7] p-1 dark:bg-[#1c1c1e]"
             >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'startup'}
-                onClick={() => onTabChange('startup')}
-                className={`min-h-11 rounded-lg px-4 py-2 text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                  activeTab === 'startup'
-                    ? 'bg-white text-[#1d1d1f] shadow-xs dark:bg-[#2c2c2e] dark:text-[#f5f5f7]'
-                    : 'text-[#515154] hover:text-[#1d1d1f] dark:text-[#a1a1a6] dark:hover:text-[#f5f5f7]'
-                }`}
-              >
-                {t.tabStartup}
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'client'}
-                onClick={() => onTabChange('client')}
-                className={`min-h-11 rounded-lg px-4 py-2 text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                  activeTab === 'client'
-                    ? 'bg-white text-[#1d1d1f] shadow-xs dark:bg-[#2c2c2e] dark:text-[#f5f5f7]'
-                    : 'text-[#515154] hover:text-[#1d1d1f] dark:text-[#a1a1a6] dark:hover:text-[#f5f5f7]'
-                }`}
-              >
-                {t.tabClient}
-              </button>
+              {(['startup', 'client'] as const).map((tabKey) => {
+                const isSelected = activeTab === tabKey;
+                return (
+                  <button
+                    key={tabKey}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    onClick={() => onTabChange(tabKey)}
+                    className={`relative min-h-11 rounded-lg px-4 py-2 text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                      isSelected
+                        ? 'text-[#1d1d1f] dark:text-[#f5f5f7]'
+                        : 'text-[#515154] hover:text-[#1d1d1f] dark:text-[#a1a1a6] dark:hover:text-[#f5f5f7]'
+                    }`}
+                  >
+                    {isSelected && (
+                      <motion.span
+                        layoutId="workspace-tab-pill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                        className="absolute inset-0 rounded-lg bg-white shadow-xs dark:bg-[#2c2c2e]"
+                      />
+                    )}
+                    <span className="relative z-10">
+                      {tabKey === 'startup' ? t.tabStartup : t.tabClient}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
 
-            {activeTab === 'startup' ? (
-              <form
-                onSubmit={handleStartupSubmit}
-                noValidate
-                className="mt-6 space-y-4"
-              >
+            <AnimatePresence mode="wait" initial={false}>
+              {activeTab === 'startup' ? (
+                <motion.form
+                  key="workspace-startup-form"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                  onSubmit={handleStartupSubmit}
+                  noValidate
+                  className="mt-6 space-y-4"
+                >
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label
@@ -774,13 +783,18 @@ export function MatchingWorkspace({
                     </div>
                   </div>
                 )}
-              </form>
-            ) : (
-              <form
-                onSubmit={handleClientSubmit}
-                noValidate
-                className="mt-6 space-y-4"
-              >
+                </motion.form>
+              ) : (
+                <motion.form
+                  key="workspace-client-form"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                  onSubmit={handleClientSubmit}
+                  noValidate
+                  className="mt-6 space-y-4"
+                >
                 {selectedStartup ? (
                   <div className="flex items-center justify-between gap-4 rounded-2xl border border-[#0071e3]/25 bg-[#0071e3]/6 px-4 py-3 text-sm text-[#1d1d1f] dark:border-[#2997ff]/30 dark:bg-[#2997ff]/10 dark:text-[#f5f5f7]">
                     <div>
@@ -1039,8 +1053,9 @@ export function MatchingWorkspace({
                     </div>
                   </div>
                 )}
-              </form>
-            )}
+                </motion.form>
+              )}
+            </AnimatePresence>
           </div>
 
           {/* Column 2: Scoped Decision Board */}

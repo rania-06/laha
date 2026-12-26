@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type RefObject } from 'react';
+import { motion } from 'motion/react';
 import {
   AlertCircle,
   ArrowLeft,
@@ -25,7 +26,7 @@ import {
 } from '../data/startups';
 import { UI_COPY, type Language } from '../i18n/translations';
 import type { AiMatchResult } from '../services/aiMatchService';
-import { HeroEditorialVisual } from './EditorialArtwork';
+import { Hero3DStage } from './Hero3DStage';
 
 export interface SearchFeedback {
   type: 'success' | 'error';
@@ -55,7 +56,6 @@ interface HeroSearchSectionProps {
   onViewDetails: (startup: StartupService) => void;
   onMessageStartup: (startup: StartupService) => void;
   onRequestStartup: (startup: StartupService, carryNeed?: boolean) => void;
-  onQuickSearch: (term: string) => void;
   onClearSearch: () => void;
   activeQuery: string;
   feedback: SearchFeedback | null;
@@ -64,6 +64,8 @@ interface HeroSearchSectionProps {
   regionsCount: number;
   requestsCount: number;
   acceptedClientsCount: number;
+  uiRevealed: boolean;
+  stageActive: boolean;
 }
 
 export function HeroSearchSection({
@@ -85,7 +87,6 @@ export function HeroSearchSection({
   onViewDetails,
   onMessageStartup,
   onRequestStartup,
-  onQuickSearch,
   onClearSearch,
   activeQuery,
   feedback,
@@ -94,6 +95,8 @@ export function HeroSearchSection({
   regionsCount,
   requestsCount,
   acceptedClientsCount,
+  uiRevealed,
+  stageActive,
 }: HeroSearchSectionProps) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -137,10 +140,19 @@ export function HeroSearchSection({
       id="top"
       className="border-b border-[#d2d2d7]/75 bg-white transition-colors duration-200 dark:border-white/10 dark:bg-black"
     >
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-20">
-        <div className="grid grid-cols-1 items-stretch gap-8 sm:gap-10 lg:grid-cols-12 lg:gap-12">
+      <div className="duo-safe-container mx-auto max-w-6xl py-10 sm:py-14 lg:py-20">
+        <div className="duo-split-hero grid grid-cols-1 items-stretch gap-8 sm:gap-10 lg:grid-cols-12 lg:gap-12">
           {/* Primary Column: Apple High-Contrast Display Typography & Search */}
-          <div className="flex flex-col justify-center lg:col-span-7">
+          <motion.div
+            initial={false}
+            animate={
+              uiRevealed
+                ? { opacity: 1, y: 0, scale: 1 }
+                : { opacity: 0, y: 16, scale: 0.988 }
+            }
+            transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
+            className="duo-pane-1 flex flex-col justify-center lg:col-span-7"
+          >
             <p className="text-xs font-semibold text-[#0066cc] dark:text-[#2997ff] sm:text-sm">
               {t.eyebrow}
             </p>
@@ -153,24 +165,28 @@ export function HeroSearchSection({
               {t.subtitle}
             </p>
 
-            {/* Primary Search Form */}
+            {/* Unified Apple Search Capsule */}
             <form
               onSubmit={onSearchSubmit}
               noValidate
-              className="mt-6 space-y-3 sm:mt-8"
+              className="mt-7 space-y-3.5 sm:mt-9"
               aria-label={t.searchLabel}
             >
-              <label
-                htmlFor="service-search-input"
-                className="block text-sm font-semibold text-[#1d1d1f] dark:text-[#f5f5f7]"
-              >
+              <label htmlFor="service-search-input" className="sr-only">
                 {t.searchLabel}
               </label>
 
-              <div className="flex flex-col gap-2.5 sm:flex-row">
+              <div
+                className={`flex flex-col gap-2 rounded-3xl border bg-[#f5f5f7] p-2 shadow-xs transition-all duration-200 focus-within:bg-white focus-within:shadow-md dark:bg-[#161618] dark:focus-within:bg-[#1c1c1e] sm:flex-row sm:items-center sm:gap-0 sm:rounded-full sm:p-1.5 ${
+                  hasError
+                    ? 'border-red-500 ring-1 ring-red-500/30'
+                    : 'border-[#d2d2d7] focus-within:border-[#0071e3] dark:border-[#38383a] dark:focus-within:border-[#2997ff]'
+                }`}
+              >
+                {/* Search Input */}
                 <div className="relative flex-1 min-w-0">
                   <Search
-                    className="pointer-events-none absolute start-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#515154] dark:text-[#a1a1a6]"
+                    className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6e6e73] dark:text-[#8e8e93]"
                     aria-hidden="true"
                   />
                   <input
@@ -183,20 +199,22 @@ export function HeroSearchSection({
                     placeholder={t.searchPlaceholder}
                     aria-invalid={hasError}
                     aria-describedby={
-                      feedback ? 'search-feedback-banner' : 'search-helper-text'
+                      feedback ? 'search-feedback-banner' : undefined
                     }
-                    className={`min-h-12 w-full rounded-2xl border bg-[#f5f5f7] py-3 ps-11 pe-4 text-sm text-[#1d1d1f] placeholder:text-[#6e6e73] transition-colors focus:bg-white dark:bg-[#1c1c1e] dark:text-[#f5f5f7] dark:placeholder:text-[#8e8e93] dark:focus:bg-[#242426] sm:text-base ${
-                      hasError
-                        ? 'border-red-600 bg-red-50/40 focus:border-red-700 dark:border-red-500'
-                        : 'border-[#d2d2d7] focus:border-[#0071e3] dark:border-[#38383a] dark:focus:border-[#2997ff]'
-                    }`}
+                    className="min-h-11 w-full bg-transparent py-2.5 ps-10 pe-3 text-sm text-[#1d1d1f] placeholder:text-[#6e6e73] focus:outline-none dark:text-[#f5f5f7] dark:placeholder:text-[#8e8e93] sm:text-[15px]"
                   />
                 </div>
 
-                {/* Region selector — custom RTL/LTR-safe MapPin + ChevronDown with zero icon collision */}
-                <div className="relative w-full shrink-0 sm:w-52 lg:w-56">
+                {/* Hairline Divider on Tablet/Laptop */}
+                <span
+                  aria-hidden="true"
+                  className="hidden h-6 w-px shrink-0 bg-[#d2d2d7] dark:bg-[#38383a] sm:block"
+                />
+
+                {/* Region Selector */}
+                <div className="relative w-full shrink-0 sm:w-44 lg:w-48">
                   <MapPin
-                    className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#0071e3] dark:text-[#2997ff]"
+                    className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#0071e3] dark:text-[#2997ff]"
                     aria-hidden="true"
                   />
                   <select
@@ -205,7 +223,7 @@ export function HeroSearchSection({
                     onChange={(e) =>
                       onSelectRegion(e.target.value as RegionId | 'all')
                     }
-                    className="min-h-12 w-full appearance-none truncate rounded-2xl border border-[#d2d2d7] bg-[#f5f5f7] py-3 ps-10 pe-9 text-sm font-medium text-[#1d1d1f] transition-colors hover:border-[#86868b] focus:border-[#0071e3] focus:bg-white dark:border-[#38383a] dark:bg-[#1c1c1e] dark:text-[#f5f5f7] dark:hover:border-[#636366] dark:focus:border-[#2997ff] dark:focus:bg-[#242426] cursor-pointer"
+                    className="min-h-11 w-full appearance-none truncate rounded-2xl bg-transparent py-2.5 ps-9 pe-8 text-xs font-semibold text-[#1d1d1f] focus:outline-none dark:text-[#f5f5f7] sm:text-sm cursor-pointer"
                   >
                     <option value="all">{t.regionAllOption}</option>
                     {REGIONS.map((region) => (
@@ -215,26 +233,27 @@ export function HeroSearchSection({
                     ))}
                   </select>
                   <ChevronDown
-                    className="pointer-events-none absolute end-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#515154] dark:text-[#a1a1a6]"
+                    className="pointer-events-none absolute end-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6e6e73] dark:text-[#8e8e93]"
                     aria-hidden="true"
                   />
                 </div>
-              </div>
 
-              {/* Action Row: Full-width Primary + 2-col Secondary on Phone; Crisp Inline Row on Tablet & Laptop */}
-              <div className="grid grid-cols-2 gap-2.5 pt-0.5 sm:flex sm:flex-wrap sm:items-center">
+                {/* Integrated Primary Search Pill */}
                 <button
                   type="submit"
-                  className="col-span-2 min-h-11 rounded-full bg-[#0071e3] px-6 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#0062c4] whitespace-nowrap shrink-0 cursor-pointer sm:col-span-1"
+                  className="apple-btn-primary min-h-11 w-full px-6 text-sm sm:w-auto"
                 >
                   {t.searchButton}
                 </button>
+              </div>
 
+              {/* Clean Secondary AI Actions Row */}
+              <div className="flex flex-wrap items-center gap-2.5">
                 <button
                   type="button"
                   onClick={() => onAiMatchClick()}
                   disabled={aiLoading}
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[#1d1d1f] bg-[#1d1d1f] px-4 py-2.5 text-xs font-semibold text-white transition-colors duration-150 hover:bg-[#323236] disabled:opacity-60 dark:border-[#f5f5f7] dark:bg-[#f5f5f7] dark:text-black dark:hover:bg-white whitespace-nowrap shrink-0 cursor-pointer sm:px-5 sm:text-sm"
+                  className="apple-btn-dark min-h-10 px-4 py-2 text-xs sm:px-5 sm:text-sm"
                 >
                   {aiLoading ? (
                     <Loader2
@@ -250,59 +269,25 @@ export function HeroSearchSection({
                 <button
                   type="button"
                   onClick={onOpenAdvisor}
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[#d2d2d7] bg-[#f5f5f7] px-4 py-2.5 text-xs font-semibold text-[#1d1d1f] transition-colors duration-150 hover:border-[#0071e3] hover:text-[#0066cc] dark:border-[#38383a] dark:bg-[#1c1c1e] dark:text-[#f5f5f7] dark:hover:border-[#2997ff] dark:hover:text-[#2997ff] whitespace-nowrap shrink-0 cursor-pointer sm:px-5 sm:text-sm"
+                  className="apple-btn-secondary min-h-10 px-4 py-2 text-xs sm:px-5 sm:text-sm"
                 >
-                  <Compass className="h-4 w-4 text-[#0071e3] dark:text-[#2997ff]" aria-hidden="true" />
+                  <Compass
+                    className="h-4 w-4 text-[#0071e3] dark:text-[#2997ff]"
+                    aria-hidden="true"
+                  />
                   <span>{isRtl ? 'مستشارك الذكي' : 'Smart Advisor'}</span>
                 </button>
-              </div>
 
-              {/* Quick Terms Row */}
-              <div
-                id="search-helper-text"
-                className="flex flex-wrap items-center gap-x-3.5 gap-y-2 text-xs text-[#515154] dark:text-[#a1a1a6]"
-              >
-                <span>{t.quickLabel}</span>
-                {t.quickTerms.map((term) => (
-                  <button
-                    key={term}
-                    type="button"
-                    onClick={() => onQuickSearch(term)}
-                    className="min-h-8 font-medium text-[#1d1d1f] underline decoration-[#d2d2d7] underline-offset-4 transition-colors hover:text-[#0066cc] hover:decoration-[#0066cc] dark:text-[#f5f5f7] dark:decoration-[#48484a] dark:hover:text-[#2997ff] dark:hover:decoration-[#2997ff] whitespace-nowrap cursor-pointer"
-                  >
-                    {term}
-                  </button>
-                ))}
                 {(activeQuery || selectedRegion !== 'all') && (
                   <button
                     type="button"
                     onClick={onClearSearch}
-                    className="inline-flex min-h-8 items-center gap-1 font-medium text-[#0066cc] hover:text-[#004c99] dark:text-[#2997ff] dark:hover:text-[#64b5ff] whitespace-nowrap cursor-pointer"
+                    className="apple-btn-ghost text-[#0066cc] dark:text-[#2997ff]"
                   >
                     <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{t.resetSearch}</span>
                   </button>
                 )}
-              </div>
-
-              {/* Ready-to-click Smart Match Scenario Starters */}
-              <div className="space-y-1.5 pt-1">
-                <p className="text-xs text-[#515154] dark:text-[#a1a1a6]">
-                  {t.aiScenariosLabel}
-                </p>
-                <div className="flex flex-col gap-1.5 sm:flex-row sm:flex-wrap">
-                  {t.aiScenarios.map((scenario) => (
-                    <button
-                      key={scenario}
-                      type="button"
-                      disabled={aiLoading}
-                      onClick={() => onAiMatchClick(scenario)}
-                      className="min-h-9 rounded-xl border border-[#d2d2d7]/90 bg-[#f5f5f7] px-3.5 py-1.5 text-start text-xs font-medium text-[#1d1d1f] transition-colors hover:border-[#1d1d1f] hover:bg-white disabled:opacity-50 dark:border-[#2c2c2e] dark:bg-[#1c1c1e] dark:text-[#f5f5f7] dark:hover:border-[#8e8e93] dark:hover:bg-[#242426] cursor-pointer"
-                    >
-                      {scenario}
-                    </button>
-                  ))}
-                </div>
               </div>
 
               {feedback && (
@@ -364,16 +349,29 @@ export function HeroSearchSection({
                 </div>
               )}
             </form>
-          </div>
+          </motion.div>
 
-          {/* Secondary Column: High-Contrast Obsidian Editorial Panel */}
-          <div className="lg:col-span-5">
-            <HeroEditorialVisual
+          {/* Secondary Column: Live Interactive 3D Titanium & Regional Constellation Stage */}
+          <motion.div
+            initial={false}
+            animate={
+              uiRevealed
+                ? { opacity: 1, y: 0, scale: 1 }
+                : { opacity: 0, y: 20, scale: 0.975 }
+            }
+            transition={{ duration: 0.9, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
+            className="duo-pane-2 lg:col-span-5"
+          >
+            <Hero3DStage
               lang={lang}
+              active={stageActive}
+              selectedRegion={selectedRegion}
+              onSelectRegion={onSelectRegion}
+              allStartups={allStartups}
               totalStartups={totalStartups}
               acceptedClientsCount={acceptedClientsCount}
             />
-          </div>
+          </motion.div>
         </div>
 
         {/* Upgraded Smart Match Recommendations Panel */}
@@ -411,7 +409,7 @@ export function HeroSearchSection({
                     type="button"
                     onClick={() => onAiMatchClick()}
                     disabled={aiLoading}
-                    className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#d2d2d7] bg-white px-4 py-1.5 text-xs font-semibold text-[#1d1d1f] transition-colors hover:border-[#1d1d1f] disabled:opacity-50 dark:border-[#38383a] dark:bg-[#1c1c1e] dark:text-[#f5f5f7] dark:hover:border-[#a1a1a6] whitespace-nowrap cursor-pointer"
+                    className="apple-btn-secondary min-h-10 px-4 py-1.5 text-xs"
                   >
                     <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{t.aiRetryGeminiBtn}</span>
@@ -426,7 +424,7 @@ export function HeroSearchSection({
                         resolvedRecommendations.map((r) => r.startup.id)
                       )
                     }
-                    className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#1d1d1f] px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#0071e3] dark:bg-[#f5f5f7] dark:text-black dark:hover:bg-[#2997ff] dark:hover:text-white whitespace-nowrap cursor-pointer"
+                    className="apple-btn-dark min-h-10 px-4 py-1.5 text-xs"
                   >
                     <Scale className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{t.aiCompareMatchedCta}</span>
@@ -437,7 +435,7 @@ export function HeroSearchSection({
                   type="button"
                   onClick={onDismissAiResult}
                   aria-label={t.aiPanelClose}
-                  className="flex h-10 w-10 items-center justify-center rounded-full border border-[#d2d2d7] bg-white text-[#1d1d1f] transition-colors hover:border-[#1d1d1f] dark:border-[#38383a] dark:bg-[#1c1c1e] dark:text-[#f5f5f7] dark:hover:border-[#a1a1a6] cursor-pointer"
+                  className="apple-icon-btn"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -567,23 +565,24 @@ export function HeroSearchSection({
                         </button>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="flex items-center gap-2">
                         <button
                           type="button"
-                          onClick={() => onMessageStartup(startup)}
-                          className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-[#d2d2d7] bg-[#f5f5f7] px-3 py-2 text-xs font-semibold text-[#1d1d1f] transition-colors hover:border-[#1d1d1f] dark:border-[#38383a] dark:bg-[#2c2c2e] dark:text-[#f5f5f7] dark:hover:border-[#a1a1a6] whitespace-nowrap cursor-pointer"
+                          onClick={() => onRequestStartup(startup, true)}
+                          className="apple-btn-primary min-h-10 flex-1 px-4 py-2 text-xs"
                         >
-                          <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>{isRtl ? 'مراسلة' : 'Message'}</span>
+                          <span>{t.aiRequestStartupCta}</span>
+                          <ArrowIcon className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
 
                         <button
                           type="button"
-                          onClick={() => onRequestStartup(startup, true)}
-                          className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full bg-[#0071e3] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0062c4] whitespace-nowrap cursor-pointer"
+                          onClick={() => onMessageStartup(startup)}
+                          aria-label={isRtl ? 'مراسلة الشركة' : 'Message startup'}
+                          title={isRtl ? 'مراسلة' : 'Message'}
+                          className="apple-icon-btn"
                         >
-                          <span>{t.aiRequestStartupCta}</span>
-                          <ArrowIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                          <MessageSquare className="h-4 w-4" aria-hidden="true" />
                         </button>
                       </div>
                     </div>
@@ -595,7 +594,12 @@ export function HeroSearchSection({
         )}
 
         {/* Full-Width 4-Column Summary Strip Below Hero Split */}
-        <div className="mt-10 grid grid-cols-2 gap-5 border-t border-[#d2d2d7]/80 pt-7 dark:border-white/12 sm:mt-14 sm:grid-cols-4 sm:gap-6 sm:pt-8">
+        <motion.div
+          initial={false}
+          animate={uiRevealed ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }}
+          transition={{ duration: 0.85, delay: 0.14, ease: [0.16, 1, 0.3, 1] }}
+          className="mt-10 grid grid-cols-2 gap-5 border-t border-[#d2d2d7]/80 pt-7 dark:border-white/12 sm:mt-14 sm:grid-cols-4 sm:gap-6 sm:pt-8"
+        >
           <div>
             <p className="text-xs text-[#515154] dark:text-[#a1a1a6]">
               {t.metrics.startups}
@@ -628,7 +632,7 @@ export function HeroSearchSection({
               {acceptedClientsCount}
             </p>
           </div>
-        </div>
+        </motion.div>
       </div>
     </section>
   );

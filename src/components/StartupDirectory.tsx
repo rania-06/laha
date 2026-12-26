@@ -310,7 +310,7 @@ export function StartupDirectory({
             <button
               type="button"
               onClick={onJumpToCompare}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[#1d1d1f] px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#0071e3] dark:bg-[#f5f5f7] dark:text-black dark:hover:bg-[#2997ff] dark:hover:text-white whitespace-nowrap shrink-0 cursor-pointer"
+              className="apple-btn-dark min-h-9 px-4 py-1.5 text-xs"
             >
               <span>{t.compareNowCta}</span>
               <ArrowIcon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -348,21 +348,21 @@ export function StartupDirectory({
               <button
                 type="button"
                 onClick={onResetFilters}
-                className="min-h-11 rounded-full border border-[#d2d2d7] bg-white px-5 py-2.5 text-sm font-semibold text-[#1d1d1f] transition-colors hover:border-[#1d1d1f] dark:border-[#38383a] dark:bg-[#2c2c2e] dark:text-[#f5f5f7] whitespace-nowrap cursor-pointer"
+                className="apple-btn-secondary"
               >
                 {t.emptyReset}
               </button>
               <button
                 type="button"
                 onClick={onJumpToClientForm}
-                className="min-h-11 rounded-full bg-[#0071e3] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0062c4] whitespace-nowrap cursor-pointer"
+                className="apple-btn-primary"
               >
                 {t.emptySendNeed}
               </button>
             </div>
           </div>
         ) : (
-          <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+          <div className="duo-grid-2 mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
             {filteredStartups.map((item) => {
               const isInCompare = compareIds.includes(item.id);
               const canEdit =
@@ -416,21 +416,12 @@ export function StartupDirectory({
                       {item.startupName[lang]}
                     </p>
 
-                    <p className="mt-3 text-sm leading-relaxed text-[#515154] dark:text-[#a1a1a6]">
+                    <p className="mt-2.5 mb-5 line-clamp-2 text-sm leading-relaxed text-[#515154] dark:text-[#a1a1a6]">
                       {item.summary[lang]}
                     </p>
 
-                    <div className="mt-5 border-t border-[#f2f2f7] pt-4 pb-5 dark:border-[#2c2c2e]">
-                      <p className="text-xs font-semibold text-[#1d1d1f] dark:text-[#f5f5f7]">
-                        {t.idealClientLabel}
-                      </p>
-                      <p className="mt-1 text-xs leading-relaxed text-[#515154] dark:text-[#a1a1a6]">
-                        {item.idealClient[lang]}
-                      </p>
-                    </div>
-
-                    <div className="mt-auto space-y-3 border-t border-[#f2f2f7] pt-4 dark:border-[#2c2c2e]">
-                      <div className="flex items-center justify-between text-xs">
+                    <div className="mt-auto space-y-3.5 border-t border-[#f2f2f7] pt-4 dark:border-[#2c2c2e]">
+                      <div className="flex items-center justify-between gap-2 text-xs">
                         <span className="font-semibold tabular-nums text-[#1d1d1f] dark:text-[#f5f5f7]">
                           {item.startingBudget[lang]}
                         </span>
@@ -448,53 +439,60 @@ export function StartupDirectory({
                           <button
                             type="button"
                             onClick={() => onViewDetails(item)}
-                            className="font-medium text-[#515154] underline decoration-[#d2d2d7] underline-offset-4 transition-colors hover:text-[#1d1d1f] dark:text-[#a1a1a6] dark:decoration-[#48484a] dark:hover:text-[#f5f5f7] cursor-pointer"
+                            className="font-medium text-[#515154] transition-colors hover:text-[#0066cc] dark:text-[#a1a1a6] dark:hover:text-[#2997ff] cursor-pointer"
                           >
                             {t.detailsAction}
                           </button>
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-2 pt-1">
-                        <button
-                          type="button"
-                          onClick={() => onToggleCompare(item.id)}
-                          aria-pressed={isInCompare}
-                          className={`inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                            isInCompare
-                              ? 'border-[#1d1d1f] bg-[#1d1d1f] text-white dark:border-[#f5f5f7] dark:bg-[#f5f5f7] dark:text-black'
-                              : 'border-[#d2d2d7] bg-white text-[#1d1d1f] hover:border-[#1d1d1f] dark:border-[#38383a] dark:bg-[#2c2c2e] dark:text-[#f5f5f7] dark:hover:border-[#a1a1a6]'
-                          }`}
-                        >
-                          {isInCompare ? (
-                            <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                          ) : (
-                            <Scale className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                          )}
-                          <span>
-                            {isInCompare ? t.comparedAction : t.compareAction}
-                          </span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => onMessageStartup(item)}
-                          className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-[#d2d2d7] bg-[#f5f5f7] px-3 py-1.5 text-xs font-semibold text-[#1d1d1f] transition-colors hover:border-[#0071e3] hover:text-[#0066cc] dark:border-[#38383a] dark:bg-[#242426] dark:text-[#f5f5f7] dark:hover:border-[#2997ff] dark:hover:text-[#2997ff] whitespace-nowrap cursor-pointer"
-                        >
-                          <MessageSquare className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                          <span>{isAr ? 'مراسلة' : 'Message'}</span>
-                        </button>
-
+                      <div className="flex items-center gap-2">
                         <button
                           type="button"
                           onClick={() => onRequestStartup(item)}
-                          className="col-span-2 inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full bg-[#0071e3]/10 px-4 py-2 text-xs font-semibold text-[#0066cc] transition-colors hover:bg-[#0071e3] hover:text-white dark:bg-[#2997ff]/14 dark:text-[#2997ff] dark:hover:bg-[#2997ff] dark:hover:text-black whitespace-nowrap cursor-pointer"
+                          className="apple-btn-primary min-h-10 flex-1 px-4 py-2 text-xs"
                         >
                           <span>{t.requestAction}</span>
                           <ArrowIcon
                             className="h-3.5 w-3.5 shrink-0"
                             aria-hidden="true"
                           />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => onMessageStartup(item)}
+                          aria-label={`${isAr ? 'مراسلة' : 'Message'} ${item.startupName[lang]}`}
+                          title={isAr ? 'مراسلة الشركة' : 'Message startup'}
+                          className="apple-icon-btn"
+                        >
+                          <MessageSquare
+                            className="h-4 w-4"
+                            aria-hidden="true"
+                          />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => onToggleCompare(item.id)}
+                          aria-pressed={isInCompare}
+                          aria-label={
+                            isInCompare ? t.comparedAction : t.compareAction
+                          }
+                          title={
+                            isInCompare ? t.comparedAction : t.compareAction
+                          }
+                          className={
+                            isInCompare
+                              ? 'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#1d1d1f] bg-[#1d1d1f] text-white transition-all duration-150 active:scale-[0.95] cursor-pointer dark:border-[#f5f5f7] dark:bg-[#f5f5f7] dark:text-black'
+                              : 'apple-icon-btn'
+                          }
+                        >
+                          {isInCompare ? (
+                            <Check className="h-4 w-4" aria-hidden="true" />
+                          ) : (
+                            <Scale className="h-4 w-4" aria-hidden="true" />
+                          )}
                         </button>
                       </div>
                     </div>
